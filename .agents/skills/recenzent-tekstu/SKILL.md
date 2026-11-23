@@ -102,6 +102,7 @@ Sprawdź tekst pod kątem:
 | **Interpunkcja** | Poprawność użycia przecinków (np. przed „które", „który", „ponieważ"), kropek, myślników. |
 | **Konwencja skrótów** | Czy skróty obcojęzyczne używają poprawnego prefiksu? W języku polskim: **ang.** (nie *eng.*), **fr.** (nie *fra.*), itp. |
 | **Spójność terminologii** | Czy ten sam termin jest nazywany tak samo w całym tekście (np. nie „wiązka" w jednym miejscu i „beam" w innym bez wyjaśnienia)? |
+| **Polski standard zapisu dat i liczb** | Czy liczby stosują przecinek dziesiętny (w LaTeX `{,}`), spację jako separator tysięcy i półpauzę w zakresach (`10–20`), a daty polski zapis (`DD.MM.RRRR` lub `23 listopada 2026 r.`)? |
 
 ---
 

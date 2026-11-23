@@ -7,6 +7,9 @@
 		{
 			"name": "Repozytorium Pomocnicze",
 			"path": "/home/finch/repo/DeepLearning-CoordinatedBeamforming-python"
+		},
+		{
+			"path": "../../GoogleDrive/DS01/Lab/FA/kurs_feature_engineering"
 		}
 	],
 	"settings": {}

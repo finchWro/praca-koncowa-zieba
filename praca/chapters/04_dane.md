@@ -99,17 +99,28 @@ Tabela 1. Zestawienie parametrów konfiguracyjnych generatora kanałów DeepMIMO
 | | Zysk przetwarzania estymacji (Processing Gain) | $10\text{ dB}$ | dB | Zysk z koherentnej korelacji sekwencji pilotowej podczas estymacji kanału w łączu w górę. |
 | | Gęstość widmowa mocy szumu | $-204\text{ dBW/Hz}$ | dBW/Hz | Odpowiada $-174\text{ dBm/Hz}$ (szum termiczny w temperaturze pokojowej $T_0 = 290\text{ K}$). |
 
+Wszystkie parametry warstwy fizycznej zestawione w tabeli 1 zostały przyjęte jako stałe i zgodne z konfiguracją referencyjną z pracy [@alkhateeb2018deep], co umożliwia rzetelną replikację wyników bazowych (PB1) oraz wyizolowanie wpływu architektury modelu na jakość predykcji i czas inferencji (PB2). Warto jednak podkreślić, że dobór podnośnych pilotowych (`selected_subcarriers` oraz `subcarriers_sampling`) ma charakter konfigurowalny i bezpośrednio determinuje zarówno szerokość obserwowanego pasma, jak i wymiar wektora wejściowego sieci ($2 \cdot N \cdot K_{\text{DL}}$). Analiza wpływu dalszej redukcji liczby podnośnych lub zastąpienia ciągłego wycinka ($31{,}25\text{ MHz}$) próbkowaniem grzebieniowym w całym paśmie $500\text{ MHz}$ stanowi istotny kierunek optymalizacji narzutu sygnalizacyjnego i potencjalny obszar dalszych badań.
+
 ### 2.2.2. Zestawienie cech i zmiennych w zbiorze danych
 
-Zbiór zawiera [N] obserwacji oraz [M] cech (zmiennych objaśniających) oraz zmienną celu `[nazwa_targetu]`.
+Wygenerowany zbiór danych zawiera $54\,481$ obserwacji, przy czym pojedyncza obserwacja odpowiada jednej pozycji terminala użytkownika (UE) na siatce pomiarowej `RX_1` (wiersze 1000–1300). Każdą obserwację opisuje wektor **512 cech wejściowych (zmiennych objaśniających)** pochodzących z sygnałów pilotowych odebranych dookólnie przez cztery skoordynowane stacje bazowe (BS 3, BS 4, BS 5, BS 6) na pierwszych $K_{\text{DL}} = 64$ podnośnych OFDM. Ponieważ odebrany sygnał pilotowy $r_{n,k} \in \mathbb{C}$ dla stacji $n \in \{3, 4, 5, 6\}$ i podnośnej $k \in \{0, \dots, 63\}$ ma charakter zespolony, na potrzeby sieci neuronowej rozdzielany jest na dwie zmienne rzeczywiste: część rzeczywistą $\mathrm{Re}(r_{n,k})$ oraz część urojoną $\mathrm{Im}(r_{n,k})$, co łącznie daje:
 
-Tabela 2. Zestawienie cech w zbiorze danych.
+$$M = 4 \text{ stacje BS} \times 64 \text{ podnośne} \times 2 \text{ składowe} = 512 \text{ cech.}$$
 
-| Nazwa cechy | Typ danych | Opis dziedzinowy | Przykładowe wartości |
-| :--- | :--- | :--- | :--- |
-| `feature_1` | Numeryczny (float) | [Opis cechy 1] | 12.4, 15.8 |
-| `feature_2` | Kategoryczny (str) | [Opis cechy 2] | A, B, C |
-| `target`    | Binarny (int)      | Zmienna celu (0/1)   | 0, 1 |
+W architekturze skoordynowanego kształtowania wiązki pełny 512-elementowy wektor wejściowy ze wszystkich czterech stacji przekazywany jest wspólnie do modelu predykcyjnego, tworząc unikalną przestrzenną sygnaturę radiową położenia użytkownika. Zmienną celu dla każdej stacji bazowej $n$ jest indeks optymalnej wiązki $y_n^* \in \{0, 1, \dots, 511\}$ z 512-elementowej książki kodowej DFT, maksymalizujący osiągalną efektywność spektralną w łączu w dół. Dodatkowo w zbiorze przechowywane są macierze efektywności spektralnych dla wszystkich wiązek (na potrzeby wyznaczania etykiet i ewaluacji) oraz metadane przestrzenne (współrzędne użytkownika), które **są jawnie wykluczone z wejścia modelu**. Zbiorcze zestawienie grup zmiennych przedstawiono w tabeli 2.
+
+Tabela 2. Zestawienie grup zmiennych w zbiorze danych DeepMIMO (`o1_60`).
+
+| Grupa zmiennych | Rola w modelu | Liczba zmiennych | Typ logiczny (techniczny) | Interpretacja dziedzinowa | Zakres / charakterystyka wartości |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `Re(r_{n,k})` | Cecha wejściowa ($\mathbf{X}$) | 256 | Ciągły (`float32`) | Część rzeczywista zaszumionego sygnału pilotowego odebranego dookólnie przez stację $n \in \{3, 4, 5, 6\}$ na podnośnej $k \in \{0, \dots, 63\}$. | Wartości rzeczywiste (składowa synfazowa I sygnału pilotowego). |
+| `Im(r_{n,k})` | Cecha wejściowa ($\mathbf{X}$) | 256 | Ciągły (`float32`) | Część urojona zaszumionego sygnału pilotowego odebranego dookólnie przez stację $n \in \{3, 4, 5, 6\}$ na podnośnej $k \in \{0, \dots, 63\}$. | Wartości rzeczywiste (składowa kwadraturowa Q sygnału pilotowego). |
+| `beam_idx_n` ($y_n^*$) | Zmienna celu ($\mathbf{y}$) | 4 (po 1 na BS) | Kategoryczny / dyskretny (`int64`) | Indeks optymalnej wiązki z książki kodowej DFT (512 kierunków) dla stacji $n$, maksymalizujący efektywność spektralną w łączu w dół. | Liczby całkowite ze zbioru `0–511` (512 klas). |
+| `rate_n_m` ($R_n(\mathbf{f}_m)$) | Zmienna ewaluacyjna / pomocnicza celu | $4 \times 512$ | Ciągły (`float32`) | Osiągalna efektywność spektralna [bit/s/Hz] dla każdej z 512 wiązek książki kodowej stacji $n$; służy do wyznaczenia $y_n^*$ (ew. uczenia regresyjnego) oraz obliczenia metryki końcowej. | Wartości nieujemne $\ge 0\text{ bit/s/Hz}$. |
+| `pos_x`, `pos_y`, `pos_z` | Metadane (wykluczone z $\mathbf{X}$) | 3 | Ciągły (`float32`) | Współrzędne kartezjańskie pozycji anteny terminala UE w scenie 3D [m]; używane wyłącznie do EDA, wizualizacji i podziału przestrzennego (`GroupKFold`). | $y \in [497\text{ m},\; 557\text{ m}]$, $z = 2\text{ m}$ (krok siatki $0{,}2\text{ m}$). |
+| `row_idx`, `col_idx` | Metadane (wykluczone z $\mathbf{X}$) | 2 | Dyskretny (`int64`) | Identyfikatory wiersza i kolumny na regularnej siatce `RX_1`; służą do jednoznacznej identyfikacji pozycji i grupowania stref geograficznych. | Wiersze: `1000–1300` (301); kolumny: `0–180` (181). |
+
+Wykluczenie zmiennych `pos_x`, `pos_y`, `pos_z`, `row_idx`, `col_idx` oraz macierzy `rate_n_m` ze zbioru cech wejściowych $\mathbf{X}$ jest warunkiem koniecznym zapobiegania wyciekowi danych (ang. *data leakage*): w rzeczywistej pracy stacji bazowej dokładna lokalizacja terminala z precyzją centymetrową oraz pełna macierz kanału 256-antenowego nie są dostępne w momencie odbioru pojedynczego pilota w łączu w górę.
 
 ## 2.3. Statystyki opisowe i jakość danych
 

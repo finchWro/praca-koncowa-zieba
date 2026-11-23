@@ -4,7 +4,10 @@ W tym projekcie obowiązują następujące zasady:
 
 ## 1. Język projektu: Język polski
 - Cała komunikacja z użytkownikiem, dokumentacja (`praca/chapters/`, pliki `README.md`), komentarze w kodzie, docstringi modułów oraz opisy i etykiety na wykresach (`outputs/figures/`) muszą być tworzone w **języku polskim**.
-- Szczegółowe zasady opisano w [language.md](file:///home/finch/repo/DS01/.agents/rules/language.md).
+- W treści pracy (`praca/`), tabelach (`outputs/tables/`) oraz na wykresach (`outputs/figures/`) obowiązuje **polski standard zapisu liczb i dat**:
+  - **Liczby**: przecinek jako separator dziesiętny (np. `3,14`, `0,95`), spacja (zalecana niełamliwa) jako separator tysięcy (np. `10 000`, `181 697` — bez kropki ani przecinka), półpauza dla zakresów (`10–20`), a w zapisie LaTeX `{,}` (np. `$1{,}5 \times 10^{-3}$`); wyjątkiem jest składnia kodu źródłowego, plików konfiguracyjnych i danych.
+  - **Daty**: w tekście ciągłym forma słowno-liczbowa (np. `23 listopada 2026 r.`), w tabelach i na wykresach `DD.MM.RRRR` (np. `23.11.2026`); format ISO `RRRR-MM-DD` jest dopuszczalny wyłącznie w kodzie, nazwach plików, danych oraz polach technicznych BibTeX.
+- Szczegółowe zasady opisano w [language.md](file:///home/finch/repo/praca-koncowa-zieba/.agents/rules/language.md).
 
 ## 2. Polska konwencja nazewnicza struktury repozytorium
 - Wszystkie pliki dokumentacji, rozdziały pracy oraz notebooki analityczne i moduły pomocnicze muszą stosować **polskie nazwy** (zgodnie z Załącznikiem B do wytycznych):
