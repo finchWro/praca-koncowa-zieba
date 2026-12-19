@@ -126,13 +126,52 @@ Wykluczenie zmiennych `pos_x`, `pos_y`, `pos_z`, `row_idx`, `col_idx` oraz macie
 
 ## 2.3. Statystyki opisowe i jakość danych
 
-[Krótkie omówienie rozkładów zmiennych, statystyk pozycyjnych i miar rozproszenia...]
+Statystyki opisowe powstały na zbiorze roboczym ($N = 43\,585$ obserwacji UE). W tabeli 3 umieszczono statystyki opisowe cech wejściowych oraz zmiennej celu `rate_norm` dla stacji bazowych BS 3–6.
+
+Tabela 3. Statystyki opisowe cech wejściowych oraz zmiennej celu `rate_norm` dla stacji bazowych BS 3–6 (zbiór roboczy, $N = 43\,585$ UE; źródło: `outputs/tables/01_eda_profil_dlcb.csv`).
+
+| Grupa zmiennych | Min | p01 | Q1 | Mediana | Q3 | p99 | Max | Średnia | Odch. std. | Poza IQR [%] |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `BS3_Re_r` | −0,838 | −0,491 | −0,149 | −0,000 | 0,148 | 0,489 | 0,851 | −0,000 | 0,210 | 0,58 |
+| `BS3_Im_r` | −0,847 | −0,490 | −0,149 | −0,000 | 0,148 | 0,489 | 0,837 | −0,000 | 0,210 | 0,58 |
+| `BS3_amplituda` | 0,000 | 0,042 | 0,174 | 0,252 | 0,340 | 0,657 | 0,855 | 0,267 | 0,130 | 2,33 |
+| `BS3_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,109 | 1,000 | 0,008 | 0,066 | 17,32 |
+| `BS4_Re_r` | −0,966 | −0,464 | −0,144 | −0,000 | 0,144 | 0,464 | 0,956 | −0,000 | 0,202 | 0,45 |
+| `BS4_Im_r` | −0,957 | −0,465 | −0,144 | 0,000 | 0,144 | 0,464 | 0,987 | −0,000 | 0,202 | 0,45 |
+| `BS4_amplituda` | 0,000 | 0,041 | 0,169 | 0,245 | 0,329 | 0,619 | 1,000 | 0,258 | 0,123 | 1,98 |
+| `BS4_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,089 | 1,000 | 0,007 | 0,063 | 17,29 |
+| `BS5_Re_r` | −0,700 | −0,353 | −0,106 | −0,000 | 0,106 | 0,353 | 0,672 | −0,000 | 0,154 | 0,51 |
+| `BS5_Im_r` | −0,680 | −0,353 | −0,106 | 0,000 | 0,106 | 0,353 | 0,673 | 0,000 | 0,154 | 0,51 |
+| `BS5_amplituda` | 0,000 | 0,024 | 0,121 | 0,185 | 0,256 | 0,462 | 0,709 | 0,195 | 0,098 | 1,07 |
+| `BS5_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 | 0,402 | 1,000 | 0,011 | 0,081 | 17,33 |
+| `BS6_Re_r` | −0,607 | −0,335 | −0,104 | 0,000 | 0,104 | 0,335 | 0,598 | −0,000 | 0,148 | 0,35 |
+| `BS6_Im_r` | −0,600 | −0,335 | −0,104 | −0,000 | 0,104 | 0,335 | 0,595 | −0,000 | 0,148 | 0,35 |
+| `BS6_amplituda` | 0,000 | 0,023 | 0,118 | 0,181 | 0,248 | 0,431 | 0,635 | 0,188 | 0,092 | 0,75 |
+| `BS6_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 | 0,344 | 1,000 | 0,011 | 0,077 | 17,00 |
+
+Brak naruszeń reguł jakości potwierdzono w tabeli 4.
+
+Tabela 4. Wyniki walidacji reguł jakości danych na zbiorze roboczym ($N = 43\,585$ UE; źródło: `outputs/tables/01_eda_reguly_jakosci.csv`).
+
+| Reguła jakości | Naruszenia | Procent [%] | Status |
+| :--- | :---: | :---: | :---: |
+| `X`: wszystkie wartości skończone (brak `NaN`/`Inf`) | 0 | 0,000 | OK |
+| `y`: wszystkie wartości skończone (brak `NaN`/`Inf`) | 0 | 0,000 | OK |
+| `X`: amplituda `\|r\|` w przedziale $[0;\; 1]$ | 0 | 0,000 | OK |
+| `y`: wartości `rate_norm` w przedziale $[0;\; 1]$ | 0 | 0,000 | OK |
+| `y`: brak wierszy całkowicie zerowych | 0 | 0,000 | OK |
+| `y`: maksimum per UE i per BS równe $1{,}0$ | 0 | 0,000 | OK |
+| `X`: brak zduplikowanych wektorów wejściowych | 0 | 0,000 | OK |
+| BS 3: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
+| BS 4: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
+| BS 5: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
+| BS 6: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
+
+
 
 ## 2.4. Braki danych i wartości odstające
 
-[Analiza braków danych (udział procentowy, mechanizm MCAR/MAR/MNAR) oraz strategie detekcji anomalii/outlierów...]
-
-Zbiór 
+Dane są kompletne i nie wymagają imputacji. W celu ustalania wartości odstających wykorzystano metodę jadnowymiarową rozstępów miedzykwartylowych (reguła Turkay). Zidentyfikowane w ten sposób wysoki bliski 17 % zbiór outlinerów dla  wynika jednak z dużej prawoskosności zbióru unormowangeo zbioru efektywności spektralnej.   
 
 ## 2.5. Ograniczenia zbioru danych
 
