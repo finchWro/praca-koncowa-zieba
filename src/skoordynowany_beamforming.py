@@ -41,79 +41,37 @@ KATALOG_PROJEKTU = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # aby uniknąć problemów z uprawnieniami w katalogu domowym.
 os.environ.setdefault('MPLCONFIGDIR', os.path.join(KATALOG_PROJEKTU, '.cache'))
 
-import deepmimo as dm
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.io import loadmat, savemat
 from tqdm import tqdm
 
+try:
+    from src.generowanie_dlcb import (
+        konfiguruj_i_wczytaj_scenariusz,
+        mapuj_identyfikatory_bs,
+        utworz_ksiazke_kodowa,
+        wygeneruj_zbior_dlcb,
+    )
+    from src.wczytywanie_danych import (
+        podziel_roboczy_odlozony,
+        przeskaluj_po_podziale,
+        wczytaj_podzial,
+    )
+except ImportError:
+    from generowanie_dlcb import (
+        konfiguruj_i_wczytaj_scenariusz,
+        mapuj_identyfikatory_bs,
+        utworz_ksiazke_kodowa,
+        wygeneruj_zbior_dlcb,
+    )
+    from wczytywanie_danych import (
+        podziel_roboczy_odlozony,
+        przeskaluj_po_podziale,
+        wczytaj_podzial,
+    )
+
 plt.rcParams['figure.figsize'] = [12, 8]
-
-
-def utworz_ksiazke_kodowa(
-    ksztalt_anteny: np.ndarray = np.array([1, 32, 8]),
-    nadprobkowanie: np.ndarray = np.array([1, 2, 1]),
-    kd: float = 0.5,
-) -> np.ndarray:
-    """Generuje książkę kodową (codebook) DFT dla tablicy antenowej ULA/UPA.
-
-    Obsługuje zarówno zapis 3D ``[Mx, My, Mz]`` (konwencja DeepMIMO v2), jak i
-    zapis 2D ``[My, Mz]`` (konwencja panelu płaskiego w płaszczyźnie y-z w DeepMIMO v4).
-    Kolejność elementów w iloczynie Kroneckera odpowiada uporządkowaniu anten
-    zwracanemu przez ``compute_channels()`` w DeepMIMO v4.
-
-    Parametry:
-        ksztalt_anteny: Liczba elementów antenowych wzdłuż osi (2D lub 3D).
-        nadprobkowanie: Współczynnik nadpróbkowania kątowego dla każdej osi.
-        kd: Znormalizowany odstęp między elementami tablicy (w jednostkach długości fali).
-
-    Zwraca:
-        Macierz zespolona ``F`` o kształcie ``(liczba_anten, liczba_wiazek)``,
-        gdzie każda kolumna reprezentuje znormalizowany wektor sterujący wiązki.
-    """
-    ksztalt_anteny = np.asarray(ksztalt_anteny, dtype=int).ravel()
-    if ksztalt_anteny.size == 2:
-        # Panel płaski w DeepMIMO v4 leży w płaszczyźnie y-z (Mx = 1)
-        ksztalt_anteny = np.array([1, ksztalt_anteny[0], ksztalt_anteny[1]], dtype=int)
-
-    nadprobkowanie = np.asarray(nadprobkowanie, dtype=int).ravel()
-    if nadprobkowanie.size == 2:
-        nadprobkowanie = np.array([1, nadprobkowanie[0], nadprobkowanie[1]], dtype=int)
-
-    kd_rad = 2.0 * np.pi * kd
-    rozmiar_ksiazki = ksztalt_anteny * nadprobkowanie
-
-    wektory_osiowe = []
-    for dim in range(3):
-        ind = np.arange(ksztalt_anteny[dim]).reshape((-1, 1))
-        katy_wiazek = np.linspace(0, np.pi, rozmiar_ksiazki[dim], endpoint=False).reshape((1, -1))
-        wektor = np.sqrt(1.0 / ksztalt_anteny[dim]) * np.exp(-1j * kd_rad * ind * np.cos(katy_wiazek))
-        wektory_osiowe.append(wektor)
-
-    # Pełna macierz książki kodowej 3D poprzez dwukrotny iloczyn Kroneckera
-    F = np.kron(wektory_osiowe[2], np.kron(wektory_osiowe[1], wektory_osiowe[0]))
-    return F
-
-
-def mapuj_identyfikatory_bs(nazwa_scenariusza: str, numery_bs: list[int] | np.ndarray) -> list[int]:
-    """Mapuje numery stacji bazowych (np. [3, 4, 5, 6]) na identyfikatory tx_set_id w DeepMIMO v4.
-
-    W skonwertowanym scenariuszu ``o1_60`` zbiory nadawcze noszą nazwy ``TX_1``..``TX_18``,
-    natomiast ich wewnętrzne identyfikatory ``id`` nie są uporządkowane rosnąco
-    (np. ``TX_3 -> id=4``, ``TX_4 -> id=7``, ``TX_5 -> id=3``, ``TX_6 -> id=6``).
-    """
-    zbiory_txrx = dm.get_txrx_sets(nazwa_scenariusza)
-    mapa_nazw = {s.name: s.id for s in zbiory_txrx if s.is_tx}
-
-    rozwiazane_id = []
-    for nr_bs in numery_bs:
-        nazwa_tx = f'TX_{int(nr_bs)}'
-        if nazwa_tx in mapa_nazw:
-            rozwiazane_id.append(mapa_nazw[nazwa_tx])
-        else:
-            # Zabezpieczenie dla scenariuszy stosujących inne nazewnictwo nadajników
-            rozwiazane_id.append(int(nr_bs))
-    return rozwiazane_id
 
 
 def zaladuj_keras():
@@ -309,84 +267,26 @@ def parsuj_argumenty() -> argparse.Namespace:
 def main():
     args = parsuj_argumenty()
 
-    # %% 1. Konfiguracja scenariusza i wczytanie danych ray-tracingu (DeepMIMO v4)
-    nazwa_scenariusza = args.scenario.lower()
-    if os.path.exists(args.scenarios_folder):
-        dm.config('scenarios_folder', args.scenarios_folder)
-
-    # Aktywne 4 stacje bazowe wzdłuż kanionu ulicznego scenariusza O1_60
-    aktywne_bs = np.array([3, 4, 5, 6])
-
-    # Wybieramy pierwsze 64 podnośne z pełnego pasma OFDM (1024 podnośne, 500 MHz)
-    wybrane_podnosne = np.arange(0, 64, 1)
-
-    parametry_kanalu = dm.ChannelParameters(
-        num_paths=5,
-        freq_domain=True,
-        doppler=False,
-        bs_antenna={
-            'shape': np.array([32, 8]),  # Panel 2D [My, Mz] (odpowiednik [1, 32, 8] w v2)
-            'spacing': 0.5,
-            'radiation_pattern': 'halfwave-dipole',
-        },
-        ue_antenna={
-            'shape': np.array([1, 1]),  # Pojedyncza antena odbiorcza po stronie terminala (UE)
-            'spacing': 0.5,
-            'radiation_pattern': 'halfwave-dipole',
-        },
-        ofdm={
-            'bandwidth': 0.5 * 1e9,  # 500 MHz wyrażone w Hz
-            'subcarriers': 1024,
-            'selected_subcarriers': wybrane_podnosne,
-            'rx_filter': False,
-        },
+    # %% 1–3. Konfiguracja scenariusza, książka kodowa DFT i generowanie danych DLCB
+    # Logika została wydzielona do modułu src/generowanie_dlcb.py (współdzielonego
+    # z notebookiem notebooks/00_pozyskanie_danych.ipynb).
+    kontekst = konfiguruj_i_wczytaj_scenariusz(
+        scenario=args.scenario,
+        scenarios_folder=args.scenarios_folder,
+        user_row_first=args.user_row_first,
+        user_row_last=args.user_row_last,
     )
+    zbior_danych = kontekst['zbior_danych']
+    parametry_kanalu = kontekst['parametry_kanalu']
+    ksztalt_anteny_bs = kontekst['ksztalt_anteny_bs']
+    F = kontekst['F']
+    liczba_ofdm = kontekst['liczba_ofdm']
+    liczba_wiazek = kontekst['liczba_wiazek']
+    liczba_bs = kontekst['liczba_bs']
+    liczba_ue = kontekst['liczba_ue']
+    pasmo_hz = kontekst['pasmo_hz']
+    moc_szumu = kontekst['moc_szumu']
 
-    aktywne_tx_id = mapuj_identyfikatory_bs(nazwa_scenariusza, aktywne_bs)
-    print(f'Scenariusz: {nazwa_scenariusza} | Folder: {dm.get_scenarios_dir()}')
-    print(f'Aktywne BS {aktywne_bs.tolist()} -> tx_set_ids: {aktywne_tx_id}')
-    pprint(
-        parametry_kanalu.to_dict() if hasattr(parametry_kanalu, 'to_dict') else dict(parametry_kanalu),
-        sort_dicts=False,
-    )
-
-    # Wczytanie danych ray-tracingu dla 4 stacji bazowych i pierwszej siatki użytkowników (rx_set_id=0)
-    zbior_danych = dm.load(
-        nazwa_scenariusza,
-        max_paths=int(parametry_kanalu.num_paths),
-        tx_sets=aktywne_tx_id,
-        rx_sets=[0],
-    )
-
-    # Konwersja indeksowania wierszy z 1-based (konwencja artykułu) na 0-based (DeepMIMO v4)
-    indeksy_wierszy = np.arange(args.user_row_first - 1, args.user_row_last)
-    indeksy_ue = zbior_danych[0].get_idxs('row', row_idxs=indeksy_wierszy)
-    zbior_danych = dm.MacroDataset(zbior_danych.trim(idxs=indeksy_ue))
-
-    # %% 2. Parametry systemu, książka kodowa DFT i moc szumu termicznego
-    ksztalt_anteny_bs = np.asarray(parametry_kanalu.bs_antenna['shape'])
-    odstep_anteny_bs = float(parametry_kanalu.bs_antenna['spacing'])
-    F = utworz_ksiazke_kodowa(
-        ksztalt_anteny=ksztalt_anteny_bs,
-        nadprobkowanie=np.array([1, 2, 1]),
-        kd=odstep_anteny_bs,
-    )
-
-    liczba_ofdm = len(parametry_kanalu.ofdm['selected_subcarriers'])
-    liczba_wiazek = F.shape[1]
-    liczba_bs = len(zbior_danych)
-    liczba_ue = zbior_danych[0].n_ue
-
-    # Budżet szumu: -204 dBW/Hz (szum termiczny + stała), szerokość pasma podnośnej, NF i zysk estymacji
-    nf_db = 5
-    zysk_przetwarzania_db = 10
-    pasmo_hz = float(parametry_kanalu.ofdm['bandwidth'])
-    moc_szumu_db = (
-        -204 + 10 * np.log10(pasmo_hz / parametry_kanalu.ofdm['subcarriers']) + nf_db - zysk_przetwarzania_db
-    )
-    moc_szumu = 10 ** (0.1 * moc_szumu_db)
-
-    # %% 3. Generowanie wejść i wyjść modelu DL (zwektoryzowane mnożenie macierzowe w NumPy)
     os.makedirs(args.dataset_dir, exist_ok=True)
     sciezka_wejscia_mat = os.path.join(args.dataset_dir, 'DLCB_input.mat')
     sciezka_wyjscia_mat = os.path.join(args.dataset_dir, 'DLCB_output.mat')
@@ -400,83 +300,12 @@ def main():
     ):
         print(f'Wczytywanie istniejącego zbioru danych z katalogu: {args.dataset_dir}')
     else:
-        sygnatura_wejsciowa = np.zeros((liczba_bs, liczba_ue, liczba_ofdm), dtype=np.complex128)
-        maks_przeplywnosci = np.zeros((liczba_bs, liczba_ue, liczba_wiazek), dtype=np.float64)
-
-        F_c64 = np.ascontiguousarray(F, dtype=np.complex64)
-        odchylenie_szumu = np.float32(np.sqrt(moc_szumu))
-        odwrotnosc_ln2_ofdm = 1.0 / (np.log(2.0) * liczba_ofdm)
-        rng = np.random.default_rng(args.seed)
-        rozmiar_wsadu_ue = args.batch_size_ue
-
-        for bs_idx in tqdm(
-            range(liczba_bs),
-            desc='Generowanie danych BS',
-            position=0,
-            leave=True,
-        ):
-            # Obliczamy macierz kanału tylko dla jednej stacji bazowej naraz (oszczędność RAM)
-            ch_bs = zbior_danych[bs_idx].compute_channels(parametry_kanalu)[:, 0, :, :]
-
-            for start in tqdm(
-                range(0, liczba_ue, rozmiar_wsadu_ue),
-                desc=f'Przetwarzanie UE (BS-{bs_idx + 1})',
-                position=1,
-                leave=False,
-            ):
-                koniec = min(start + rozmiar_wsadu_ue, liczba_ue)
-                cur_b = koniec - start
-                ch_wsad = ch_bs[start:koniec].astype(np.complex64, copy=True)
-
-                # Zespolony szum gaussowski CN(0, moc_szumu)
-                szum = odchylenie_szumu * (
-                    rng.standard_normal(ch_wsad.shape, dtype=np.float32)
-                    + 1j * rng.standard_normal(ch_wsad.shape, dtype=np.float32)
-                )
-                ch_zaszumiony = ch_wsad + szum
-
-                # Sygnatura wejściowa: sygnał odebrany na pierwszej antenie (indeks 0)
-                sygnatura_wejsciowa[bs_idx, start:koniec, :] = ch_zaszumiony[:, 0, :]
-
-                # Szybkie wyznaczenie wzmocnienia wiązek poprzez 2D BLAS cgemm:
-                # (cur_b * liczba_ofdm, liczba_anten) @ (liczba_anten, liczba_wiazek)
-                ch_2d = np.ascontiguousarray(ch_zaszumiony.conj().transpose(0, 2, 1)).reshape(
-                    cur_b * liczba_ofdm, -1
-                )
-                wzmocnienie_bf = (ch_2d @ F_c64).reshape(cur_b, liczba_ofdm, liczba_wiazek)
-                moc_bf = (
-                    wzmocnienie_bf.real.astype(np.float64) ** 2
-                    + wzmocnienie_bf.imag.astype(np.float64) ** 2
-                )
-                # Użycie log1p w float64 zapobiega utracie precyzji dla małych wartości mocy (1 + x)
-                maks_przeplywnosci[bs_idx, start:koniec, :] = (
-                    np.sum(np.log1p(moc_bf), axis=1) * odwrotnosc_ln2_ofdm
-                )
-
-            # Zwolnienie pamięci po bieżącej stacji bazowej przed przejściem do kolejnej
-            del ch_bs
-            if 'channel' in zbior_danych[bs_idx]:
-                del zbior_danych[bs_idx]['channel']
-            zbior_danych[bs_idx].clear_all_caches()
-            gc.collect()
-
-        # Zmiana kształtu i globalna normalizacja wejścia do przedziału [-1, 1]
-        sygnatura_wejsciowa = np.transpose(sygnatura_wejsciowa, axes=[1, 0, 2]).reshape((liczba_ue, -1))
-        maks_amplituda = np.amax(np.abs(sygnatura_wejsciowa))
-        if maks_amplituda > 0:
-            sygnatura_wejsciowa /= maks_amplituda
-
-        # Normalizacja wyjścia per użytkownik i per stacja bazowa (maksymalna wiązka = 1.0)
-        wspolczynnik_norm = np.amax(maks_przeplywnosci, axis=2, keepdims=True)
-        wspolczynnik_norm[wspolczynnik_norm == 0] = 1.0
-        maks_przeplywnosci /= wspolczynnik_norm
-        maks_przeplywnosci = np.transpose(maks_przeplywnosci, axes=[1, 0, 2]).reshape((liczba_ue, -1))
-
-        savemat(sciezka_wejscia_mat, {'DL_input': sygnatura_wejsciowa})
-        savemat(sciezka_wyjscia_mat, {'DL_output': maks_przeplywnosci})
-        print(f'Zapisano zbiór wejściowy i wyjściowy w katalogu: {args.dataset_dir}')
-        del sygnatura_wejsciowa, maks_przeplywnosci
-        gc.collect()
+        wygeneruj_zbior_dlcb(
+            kontekst=kontekst,
+            dataset_dir=args.dataset_dir,
+            seed=args.seed,
+            batch_size_ue=args.batch_size_ue,
+        )
 
     if args.skip_ml:
         print('Flaga --skip-ml aktywna: pomijanie etapu treningu sieci neuronowej.')
@@ -502,37 +331,56 @@ def main():
             0.001, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7
         ]
 
+        # Stały podział na zbiór roboczy (80%) i odłożony testowy (20%).
+        # Jeśli plik podziału nie istnieje (np. uruchomienie bez 00_pozyskanie_danych.ipynb),
+        # tworzymy go jednorazowo tutaj.
+        sciezka_podzialu = os.path.join(KATALOG_PROJEKTU, 'data', 'processed', 'podzial_indeksy.npz')
+        if os.path.exists(sciezka_podzialu):
+            indeksy_roboczy, indeksy_odlozony = wczytaj_podzial(sciezka_podzialu)
+        else:
+            indeksy_roboczy, indeksy_odlozony = podziel_roboczy_odlozony(
+                liczba_probek=liczba_uzytkownikow_tot,
+                udzial_testowy=0.2,
+                ziarno=args.seed,
+                sciezka_zapisu=sciezka_podzialu,
+            )
+
+        X_test_surowe = X_calosc[indeksy_odlozony]
+        y_test = y_calosc[indeksy_odlozony]
+
         os.makedirs(args.output_dir, exist_ok=True)
 
         for licznik, proporcja in enumerate(proporcje_dl, start=1):
             print(f'Trening dla proporcji zbioru: {proporcja}')
+            # Rozmiar podzbioru uczącego liczony w ramach dostępnego zbioru roboczego
             rozmiar_dl = max(2, int(liczba_uzytkownikow_tot * proporcja))
+            rozmiar_dl = min(rozmiar_dl, len(indeksy_roboczy))
 
             rng_podzial = np.random.default_rng(args.seed)
+            permutacja_rob = rng_podzial.permutation(indeksy_roboczy)
+            podzbior_rob = permutacja_rob[:rozmiar_dl]
+
             liczba_trening = max(1, int(rozmiar_dl * 0.8))
-            liczba_test = max(1, int(liczba_uzytkownikow_tot * 0.2))
+            indeksy_trening = podzbior_rob[:liczba_trening]
+            indeksy_walidacja = podzbior_rob[liczba_trening:]
 
-            # Rozłączny podział na zbiór treningowy i testowy (bez wycieku danych)
-            indeksy_trening = rng_podzial.choice(
-                liczba_uzytkownikow_tot, size=liczba_trening, replace=False
-            )
-            pozostale_indeksy = np.array(
-                sorted(set(range(liczba_uzytkownikow_tot)) - set(indeksy_trening))
-            )
-            liczba_test = min(liczba_test, len(pozostale_indeksy))
-            indeksy_test = rng_podzial.choice(pozostale_indeksy, size=liczba_test, replace=False)
-
-            X_trening = X_calosc[indeksy_trening]
-            X_test = X_calosc[indeksy_test]
+            # Zbiór walidacyjny służy wyłącznie do EarlyStopping i pochodzi ze zbioru roboczego
+            X_trening_surowe = X_calosc[indeksy_trening]
+            X_walidacja_surowe = X_calosc[indeksy_walidacja]
             y_trening = y_calosc[indeksy_trening]
-            y_test = y_calosc[indeksy_test]
+            y_walidacja = y_calosc[indeksy_walidacja]
+
+            # Skalowanie wyznaczane WYŁĄCZNIE na zbiorze treningowym (brak wycieku skali)
+            X_trening, X_walidacja, X_test, _ = przeskaluj_po_podziale(
+                X_trening_surowe, X_walidacja_surowe, X_test_surowe
+            )
 
             # Hiperparametry sieci MLP zgodne z konfiguracją referencyjną DLCB
             modele_bs = trenuj_modele_bs(
                 X_trening=X_trening,
                 y_trening=y_trening,
-                X_walidacja=X_test,
-                y_walidacja=y_test,
+                X_walidacja=X_walidacja,
+                y_walidacja=y_walidacja,
                 epoki=args.epochs,
                 rozmiar_wsadu=100,
                 wspolczynnik_dropout=0.05,
@@ -543,7 +391,7 @@ def main():
                 liczba_wiazek=liczba_wiazek,
             )
 
-            # Predykcja na rozłącznym zbiorze testowym i zapis wyników do pliku .mat
+            # Predykcja na stałym, nietkniętym zbiorze odłożonym i zapis wyników do pliku .mat
             X_test_rzeczywiste = (
                 np.real(X_test).astype(np.float32) if np.iscomplexobj(X_test) else X_test
             )
@@ -557,11 +405,12 @@ def main():
                     :, bs_idx * liczba_wiazek : (bs_idx + 1) * liczba_wiazek
                 ]
 
-            wynik_dl['user_index'] = indeksy_test
+            wynik_dl['user_index'] = indeksy_odlozony
             wynik_dl['num_train_samples'] = np.array([[liczba_trening]], dtype=np.int64)
             savemat(os.path.join(args.output_dir, f'DL_Result{licznik}.mat'), wynik_dl)
 
-            del modele_bs, wynik_dl, X_trening, X_test, y_trening, y_test
+            del modele_bs, wynik_dl, X_trening, X_walidacja, X_test, y_trening, y_walidacja
+            del X_trening_surowe, X_walidacja_surowe
             if hasattr(keras_mod, 'backend') and hasattr(keras_mod.backend, 'clear_session'):
                 keras_mod.backend.clear_session()
             gc.collect()

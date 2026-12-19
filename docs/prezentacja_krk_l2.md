@@ -308,24 +308,25 @@ W naszej pracy analizujemy skoordynowane stacje BS 3, 4, 5 i 6 oraz siatkę uży
 <div style="text-align: center;">
 
 ![h:300](figures/fig5_setup1.png)
-<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(a) Setup 1: Center BSs (stacje bazowe wzdłuż kanionu ulicy)</span>
+<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(a) Sceneria uliczna: 4 stacje BS (panele UPA) obsługujące pojazd UE</span>
 
 </div>
 <div style="text-align: center;">
 
 ![h:300](figures/fig5_setup2.png)
-<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(b) Setup 2: Distributed BSs (stacje bazowe rozproszone)</span>
+<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(b) Prostokątna siatka <em>x-y</em>: zbiór lokalizacji anteny użytkownika</span>
 
 </div>
 </div>
 
 <div class="highlight" style="margin-top: 8px;">
-<strong>Otoczenie propagacyjne 3D:</strong> Model kanionu miejskiego (Remcom Wireless InSite) w paśmie 60 GHz – 18 stacji bazowych (maszty 6 m) oraz siatki mobilnych terminali UE w odstępach co 20 cm.
+<strong>Sceneria symulacyjna na poziomie ulicy:</strong> 4 stacje bazowe (BS 3, 4, 5, 6) z panelami UPA rozmieszczone na wysokości 6 m obsługują mobilnego użytkownika w kanionie miejskim. (b) Prostokątna siatka pozycji o gęstym kroku 20 cm definiuje zbiór lokalizacji anteny pojazdu.
 </div>
 
 <!-- note:
-Rysunek 5 z publikacji źródłowej Alkhateeba (arXiv:1804.10334) przedstawia geometryczną scenę ray-tracingową:
-Po lewej widzimy Setup 1, gdzie stacje bazowe rozmieszczone są wzdłuż centralnego kanionu ulicy (scenariusz bazowy dla naszej pracy).
+Rysunek 5 z publikacji źródłowej Alkhateeba (arXiv:1804.10334) przedstawia dokładny układ symulacji na poziomie ulicy:
+Po lewej (a) widzimy geometrię układu: 4 stacje bazowe z panelami UPA obsługujące użytkownika mobilnego (pojazd z pojedynczą anteną).
+Po prawej (b) pokazano prostokątną siatkę współrzędnych x-y, która reprezentuje kandydackie lokalizacje anteny terminala w kanionie miejskim.
 -->
 
 ---
@@ -359,26 +360,28 @@ Mamy jednostkę centralną, która zarządza grupą N stacji bazowych (w naszym 
 <div class="columns" style="gap: 1.2rem; align-items: flex-start; margin-top: 8px;">
 <div style="text-align: center;">
 
-![h:260](figures/Time1_v1.svg)
-<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(a) Faza zbierania danych / klasycznego przeszukiwania</span>
+![h:255](figures/Time1_v1.svg)
+<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(a) Konwencjonalne przeszukiwanie wiązek (Exhaustive Sweep)</span>
 
 </div>
 <div style="text-align: center;">
 
-![h:260](figures/Time2_v1.svg)
-<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(b) Faza predykcji głębokiego uczenia (Inference)</span>
+![h:255](figures/Time2_v1.svg)
+<br><span style="font-size: 0.65rem; color: #444; font-weight: 600;">(b) Predykcja wiązki z modelem sieci (DL Inference)</span>
 
 </div>
 </div>
 
-<div class="highlight" style="margin-top: 8px;">
-<strong>Zysk w budżecie czasu ramki:</strong> W podejściu tradycyjnym (a) trening wiązek <em>T</em><sub>tr</sub> zajmuje lwią część ramki (aż 512 slotów). W podejściu DL (b) wystarczy jeden krótki pilot uplink (<em>T</em><sub>u</sub>), a niemal cały czas ramki (<em>T</em><sub>d</sub>) przeznaczony jest na właściwy transfer danych.
+<div class="highlight" style="margin-top: 6px;">
+<strong>Budżet czasu ramki <em>T</em><sub>B</sub> (Coherence Block):</strong> <em>T</em><sub>B</sub> to całkowity czas trwania ramki / koherencji kanału (okno czasowe, w którym kanał pozostaje niezmienny).<br>
+• <strong>Podejście tradycyjne (a):</strong> <em>T</em><sub>B</sub> = <em>T</em><sub>tr</sub> + <em>T</em><sub>d</sub> — trening wiązek (<em>T</em><sub>tr</sub>, 512 slotów) pochłania lwią część ramki, drastycznie skracając czas transferu danych (<em>T</em><sub>d</sub>).<br>
+• <strong>Podejście DL (b):</strong> <em>T</em><sub>B</sub> = <em>T</em><sub>u</sub> + <em>T</em><sub>d</sub> — wystarcza jeden krótki pilot uplink (<em>T</em><sub>u</sub>), uwalniając ~99% czasu ramki (<em>T</em><sub>d</sub>) na użyteczny transfer danych.
 </div>
 
 <!-- note:
-Na rysunku 2 widzimy sedno problemu z perspektywy protokołowej L2 - podział ramki radiowej:
-W fazie konwencjonalnej (po lewej) wyczerpujące przeszukiwanie książki kodowej 512 wiązek pochłania ogromny czas ramki T_tr, drastycznie zmniejszając czas T_d na użyteczną transmisję danych.
-W fazie predykcji DL (po prawej) terminal nadaje tylko jeden krótki pilot dookólny T_u, model natychmiast wyznacza optymalną wiązkę, a 99% czasu ramki pozostaje dostępne na transmisję danych.
+Na rysunku 2 widzimy sedno problemu z perspektywy protokołowej L2 - budżet czasu ramki T_B (tzw. coherence block, czyli okno czasowe koherencji kanału, w którym kanał radiowy nie ulega zmianie):
+W podejściu tradycyjnym (po lewej) wyczerpujące przeszukiwanie książki kodowej 512 wiązek pochłania czas T_tr, drastycznie zmniejszając czas T_d na użyteczną transmisję danych.
+W podejściu predykcyjnym DL (po prawej) terminal nadaje tylko jeden krótki pilot dookólny T_u, a model natychmiast wyznacza optymalną wiązkę, uwalniając niemal cały czas ramki T_B na transmisję danych T_d.
 -->
 
 ---

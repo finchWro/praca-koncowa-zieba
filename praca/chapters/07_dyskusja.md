@@ -16,6 +16,12 @@ Elementy obowiązkowe (§3, §7, §10.2):
 
 [Porównanie z wynikami raportowanymi w innych publikacjach lub na podobnych zbiorach danych...]
 
+W kontekście replikacji wyników PB1 należy odnotować istotną rozbieżność pomiędzy opisem architektury w tekście publikacji [@alkhateeb2018deep] a oficjalnym kodem referencyjnym udostępnionym przez zespół autorów [@dlcb_python_github]:
+- W treści artykułu opisano sieć gęstą złożoną z **4 warstw ukrytych po 512 neuronów**.
+- W oficjalnym skrypcie `Coordinated_Beamforming.py` [@dlcb_python_github] przed pętlą `for h in range(4)` dodawana jest dodatkowa warstwa `Dense`, co daje **5 warstw ukrytych**; ponadto liczba neuronów ustawiana jest dynamicznie jako `In_train.shape[1]` (256 przy użyciu samej części rzeczywistej `Re(r)`).
+
+Replikacja PB1 w niniejszej pracy odwzorowuje oficjalną implementację źródłową [@dlcb_python_github] przy jednoczesnym wyeliminowaniu wycieku danych (wydzielony zbiór odłożony 20%, walidacja `EarlyStopping` oraz skalowanie wyłącznie na zbiorze roboczym/treningowym). Porównanie wpływu samej liczby warstw i pełnej reprezentacji zespolonej (`Re + Im`) stanowi naturalny element eksperymentów PB2.
+
 ## 5.3. Ograniczenia pracy
 
 W procesie badawczym zidentyfikowano następujące istotne ograniczenia:

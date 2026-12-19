@@ -21,9 +21,10 @@ Poniższy diagram przedstawia kompletny proces przetwarzania danych, modelowania
 
 ## 3.2. Podział danych i strategia walidacji
 
-W celu uniknięcia wycieku danych (*data leakage*), podział na zbiór treningowy i testowy został wykonany jako pierwszy krok przed etapem preprocessingu:
-- Podział: [np. 80% trening, 20% test z zachowaniem stratyfikacji / podziału czasowego].
-- Walidacja krzyżowa: [np. 5-krotna stratyfikowana walidacja krzyżowa (StratifiedKFold)].
+W celu uniknięcia wycieku danych (*data leakage*), podział na zbiór roboczy i odłożony testowy został wykonany jako pierwszy krok przed etapem EDA, skalowania i modelowania (`00_pozyskanie_danych.ipynb`, funkcja `podziel_roboczy_odlozony()` w `src/wczytywanie_danych.py`):
+- **Zbiór odłożony (testowy):** stałe $20\%$ ($10\,896$ obserwacji UE) — nieoglądany podczas EDA i niewidoczny dla `EarlyStopping`; używany wyłącznie do końcowej predykcji dla wszystkich punktów krzywej uczenia.
+- **Zbiór roboczy:** $80\%$ ($43\,585$ obserwacji UE) — wykorzystywany w `01_eda.ipynb`, do wyznaczenia podziału `trening`/`walidacja` ($80/20$ dla `EarlyStopping`) w `src/skoordynowany_beamforming.py` oraz do skalowania wejścia (parametr `maks_amplituda` obliczany wyłącznie na `X_trening` w funkcji `przeskaluj_po_podziale()`).
+- **Powtarzalność:** centralne ziarno losowe (`ziarno_losowe = 42`) i udział testowy (`udzial_testowy = 0.2`) zapisane w `config.yaml`; indeksy podziału utrwalone w `data/processed/podzial_indeksy.npz`.
 
 ## 3.3. Przygotowanie danych i pipeline
 
@@ -31,8 +32,9 @@ Wszystkie transformacje (skalowanie, imputacja braków, kodowanie zmiennych kate
 
 ## 3.4. Dobór modeli i punkt odniesienia (Baseline)
 
-- **Model bazowy (baseline):** [np. DummyClassifier - klasa większościowa / naiwny model średniej].
-- **Modele kandydujące:** [np. Regresja Logistyczna, Random Forest, XGBoost / LightGBM].
+- **Punkty odniesienia (baseline):** wyidealizowany dobór wiązki bez narzutu treningowego (*Genie-aided Coordinated Beamforming*) oraz klasyczne wyczerpujące przeszukiwanie książki kodowej DFT z uwzględnieniem narzutu czasowego (*Baseline Coordinated Beamforming*).
+- **Model referencyjny PB1 (MLP):** cztery niezależne sieci wielowarstwowe (`MLP_BS_1`–`MLP_BS_4`, Keras `Sequential`) odwzorowujące oficjalną implementację referencyjną `Coordinated_Beamforming.py` [@dlcb_python_github]: wejście `Re(r)` (256 cech), **5 warstw ukrytych `Dense(256)`** (1 warstwa wejściowa przed pętlą oraz 4 warstwy w pętli `for h in range(num_hidden_layers)` z `num_hidden_layers = 4`) z aktywacją `ReLU`, inicjalizacją `he_normal` i regularyzacją `Dropout(0,05)`, warstwa wyjściowa `Dense(512, activation='relu')`, funkcja straty `mean_squared_error`, optymalizator `Adam`, `batch_size = 100` oraz `EarlyStopping(monitor='val_loss', patience=5)`.
+- **Modele kandydujące PB2:** [np. warianty z 4 warstwami po 512 neuronów, pełnym wejściem zespolonym `Re + Im` (512 cech), połączeniami rezydualnymi lub klasyfikacją Softmax].
 
 ## 3.5. Metryki ewaluacji
 
