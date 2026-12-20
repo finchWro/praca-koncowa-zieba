@@ -31,6 +31,8 @@ PANDOC_ARGS=(
     --citeproc
     --toc
     --toc-depth=3
+    --metadata=lang=pl
+    --metadata=toc-title="Spis treści"
     --resource-path=".:${SCRIPT_DIR}:${SCRIPT_DIR}/.."
 )
 
@@ -56,5 +58,11 @@ for file in "${CHAPTER_FILES[@]}"; do
 done
 
 pandoc "${PANDOC_ARGS[@]}" "${CHAPTER_FILES[@]}"
+
+# Post-processing tabel (obramowania, padding, czcionka 8-9 pt, cantSplit, tblHeader)
+FORMAT_SCRIPT="${SCRIPT_DIR}/formatuj_tabele_docx.py"
+if [ -f "${FORMAT_SCRIPT}" ]; then
+    python3 "${FORMAT_SCRIPT}" "${OUTPUT_FILE}"
+fi
 
 echo "==> Sukces! Wygenerowano plik: ${OUTPUT_FILE}"
