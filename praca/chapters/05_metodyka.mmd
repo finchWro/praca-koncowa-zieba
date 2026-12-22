@@ -1,0 +1,73 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'DejaVu Sans, Arial, sans-serif', 'fontSize': '14px', 'lineColor': '#475569', 'primaryTextColor': '#0f172a', 'clusterBkg': '#f8fafc', 'clusterBorder': '#94a3b8'}, 'flowchart': {'curve': 'basis', 'nodeSpacing': 30, 'rankSpacing': 40, 'padding': 14}}}%%
+flowchart TD
+    subgraph etap0["0. Etap zewnętrzny — DeepMIMO v4 (zrealizowany przed rozpoczęciem pracy)"]
+        direction LR
+        Z1["1. Model sceny 3D"] --> Z2["2. Symulacja ray tracing"] --> Z3[("3. Scenariusz o1_60<br/>(deepmimo.net)")]
+    end
+
+    subgraph etap1["1. Pozyskanie danych i podział początkowy (00_pozyskanie_danych.ipynb)"]
+        direction LR
+        A1["Pobranie o1_60"] --> A2["Synteza kanałów OFDM<br/>i macierzy DLCB"] --> A[("Zbiór DLCB")]
+        A --> B{"Podział 80/20"}
+        B -->|"80%"| C["Zbiór roboczy"]
+        B -->|"20%"| T["Zbiór odłożony (testowy)"]
+    end
+
+    subgraph etap2["2. Analiza i przygotowanie danych (01_eda / 02_przygotowanie_danych)"]
+        direction LR
+        D["EDA i ocena jakości danych"] --> E["Reprezentacja i filtracja cech"]
+    end
+
+    subgraph etap3["3. Podział walidacyjny i skalowanie bez wycieku danych"]
+        direction LR
+        F{"Podział trening / walidacja"} -->|"trening"| G["Zbiór treningowy"]
+        F -->|"walidacja"| H["Zbiór walidacyjny"]
+        G --> I["Skalowanie wejścia<br/>(fit tylko na treningu)"]
+        I -.->|"transform"| H
+    end
+
+    subgraph etap4["4. Modelowanie i punkty odniesienia (03_modelowanie.ipynb)"]
+        direction LR
+        J1["Punkty odniesienia<br/>(baseline)"]
+        J2["Model referencyjny<br/>PB1"]
+        J3["Modele kandydujące<br/>PB2"]
+        J1 ~~~ J2 ~~~ J3
+    end
+
+    subgraph etap5["5. Ewaluacja końcowa i raportowanie (04_wyniki_i_wykresy.ipynb)"]
+        direction LR
+        K["Ewaluacja na zbiorze odłożonym"] --> L["Wspólne metryki, tabele i wykresy"]
+    end
+
+    subgraph etap6["6. Weryfikacja wdrożeniowa PB3 (NVIDIA AI Aerial)"]
+        direction LR
+        M["Przeniesienie modeli<br/>PB1 i PB2"] --> N["Czas inferencji i wymagania sprzętowe"]
+    end
+
+    etap0 ==>|"gotowy scenariusz o1_60"| etap1
+    etap1 -->|"zbiór roboczy (80%)"| etap2
+    etap2 --> etap3
+    etap3 --> etap4
+    etap4 --> etap5
+    T -.->|"transform (parametry z treningu)"| K
+    etap5 --> etap6
+
+    style etap0 fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 4
+
+    classDef extBox fill:#f8fafc,stroke:#64748b,stroke-width:1.5px,color:#1e293b
+    classDef testBox fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#1f2937
+    classDef dataBox fill:#e0f2fe,stroke:#0369a1,stroke-width:1.5px,color:#1f2937
+    classDef decisionBox fill:#f3e8ff,stroke:#7e22ce,stroke-width:1.5px,color:#1f2937
+    classDef modelBox fill:#ede9fe,stroke:#5b21b6,stroke-width:1.5px,color:#1f2937
+    classDef evalBox fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#1f2937
+    classDef deployBox fill:#ffe4e6,stroke:#be123c,stroke-width:1.5px,color:#1f2937
+    classDef workBox fill:#ffffff,stroke:#64748b,stroke-width:1.2px,color:#1f2937
+
+    class Z1,Z2 extBox
+    class Z3,A dataBox
+    class T testBox
+    class B,F decisionBox
+    class J1,J2,J3 modelBox
+    class K,L evalBox
+    class M,N deployBox
+    class A1,A2,C,D,E,G,H,I workBox
