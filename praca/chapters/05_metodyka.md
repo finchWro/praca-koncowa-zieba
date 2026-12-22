@@ -14,9 +14,19 @@ Elementy obowiązkowe (§3, §4, §6):
 
 ## 3.1. Schemat procesu analitycznego
 
-Poniższy schemat (Rysunek 5) przedstawia pełny przebieg procesu badawczo-analitycznego — od zewnętrznego etapu generowania danych w ramach projektu DeepMIMO v4 (etap 0, oznaczony przerywaną ramką), przez pozyskanie danych i syntezę zbioru DLCB, podział zbiorów, przygotowanie cech i modelowanie (PB1 oraz PB2), aż po końcową ewaluację oraz weryfikację wdrożeniową w środowisku NVIDIA AI Aerial (PB3). Źródło schematu w formacie Mermaid znajduje się w pliku `praca/chapters/05_metodyka.mmd`.
+Schemat blokowy na kolejnej stronie (Rysunek 5) przedstawia pełny przebieg procesu badawczo-analitycznego (źródło w formacie Mermaid: `praca/chapters/05_metodyka.mmd`). Potok podzielono na siedem logicznych etapów, oddzielając zewnętrzne wygenerowanie danych symulacyjnych od właściwych eksperymentów autora:
 
-![Rysunek 5. Schemat blokowy procesu badawczo-analitycznego obejmujący etap zewnętrzny DeepMIMO v4 (0), potok eksperymentalny autora (1–5) oraz weryfikację wdrożeniową PB3 (6).](../outputs/figures/flowchart.png){height=14cm}
+- **Etap 0 (zewnętrzny — DeepMIMO v4):** trójwymiarowy model kanionu miejskiego, symulacja ray tracingu oraz gotowy scenariusz `o1_60` pobrany z `deepmimo.net`.
+- **Etap 1 (`00_pozyskanie_danych.ipynb`):** synteza kanałów OFDM i macierzy DLCB oraz jednorazowy, stały podział początkowy `80/20` na zbiór roboczy i odłożony zbiór testowy.
+- **Etap 2 (`01_eda.ipynb`, `02_przygotowanie_danych.ipynb`):** analiza eksploracyjna, ocena jakości danych oraz wybór reprezentacji i filtracja cech — wyłącznie na zbiorze roboczym.
+- **Etap 3 (podział walidacyjny i skalowanie):** wydzielenie podzbioru treningowego i walidacyjnego oraz dopasowanie parametrów skalowania (`fit`) wyłącznie na zbiorze treningowym, a następnie ich zastosowanie (`transform`) do zbioru walidacyjnego i odłożonego.
+- **Etap 4 (`03_modelowanie.ipynb`):** budowa punktów odniesienia (*baseline*), replikacja modelu referencyjnego PB1 oraz trening modeli kandydujących PB2.
+- **Etap 5 (`04_wyniki_i_wykresy.ipynb`):** jednorazowa ewaluacja końcowa na odłożonym zbiorze testowym w zestawieniu wspólnych metryk, tabel i wykresów.
+- **Etap 6 (weryfikacja wdrożeniowa PB3):** przeniesienie wybranych modeli z PB1 i PB2 do środowiska NVIDIA AI Aerial oraz pomiar czasu inferencji i wymagań sprzętowych.
+
+\newpage
+
+![Rysunek 5. Schemat blokowy procesu badawczo-analitycznego obejmujący etap zewnętrzny DeepMIMO v4 (0), potok eksperymentalny autora (1–5) oraz weryfikację wdrożeniową PB3 (6).](../outputs/figures/flowchart.png){height=20.5cm}
 
 ## 3.2. Podział danych i strategia walidacji
 
@@ -78,8 +88,11 @@ Badanie podzielono na cztery spójne poziomy, odpowiadające pytaniom badawczym 
    | DLCB-1 | Referencja PB1 — replikacja kodu [@dlcb_python_github] | 4 × MLP (ukryte: 5×256, wyj.: `Dense(512)`) | `Re(r)` (256) | Regresja | Pojedyncza |
    | DLCB-2a | Izolacja wpływu `Im(r)` przy pojemności z PB1 | 4 × MLP (ukryte: 5×256, wyj.: `Dense(512)`) | `Re+Im` (512) | Regresja | Pojedyncza |
    | DLCB-2b | Architektura z artykułu [@alkhateeb2018deep] ($2 N K_{\mathrm{DL}} = 512$) | 4 × MLP (ukryte: 5×512, wyj.: `Dense(512)`) | `Re+Im` (512) | Regresja | Pojedyncza |
+   | DLCB-2c | Płytszy wariant `DLCB-2a` — test redukcji głębokości i rozmiaru | 4 × MLP (ukryte: 2×256, wyj.: `Dense(512)`) | `Re+Im` (512) | Regresja | Pojedyncza |
+   | DLCB-2d | Pośredni wariant `DLCB-2a` — kompromis pojemność vs prostota | 4 × MLP (ukryte: 3×256, wyj.: `Dense(512)`) | `Re+Im` (512) | Regresja | Pojedyncza |
    | DLCB-3 | Test klasyfikacji (entropia krzyżowa) vs regresja `rate_norm` | 4 × MLP (ukryte: 5×256, wyj.: `Dense(512, softmax)`) | `Re+Im` (512) | Klasyfikacja (`beam_idx_n`) | Pojedyncza |
    | DLCB-4 | Wspólna reprezentacja dla 4 BS (~4× mniej wag, szybsza inferencja PB3) | 1 × MLP (wspólny korpus + 4 × `Dense(512)` lub wyj. `2048`) | `Re+Im` (512) | Regresja | Pojedyncza |
+   | DLCB-4s | Płytszy wariant `DLCB-4` — minimalny kandydat wdrożeniowy PB3 | 1 × MLP (wspólny korpus: 2×256 + wyj. `2048`) | `Re+Im` (512) | Regresja | Pojedyncza |
    | DLCB-5 | Lokalna korelacja podnośnych OFDM (wariant CNN z [@alkhateeb2018deep]) | 4 × (1D-CNN lub 2D-CNN + `Dense`) | Tensor `(64, 8)` lub `(4, 64, 2)` | Regresja | Pojedyncza |
    | Regresja logistyczna | Liniowy punkt odniesienia z redukcją korelacji (`PCA`) | 4 × `Pipeline` (Scaler, PCA, LogReg) | `Re+Im` (512) | Klasyfikacja (`beam_idx_n`) | Warstwowa CV |
    | SVM | Klasyczny model nieliniowy (liniowy / RBF) z `PCA` | 4 × `Pipeline` (Scaler, PCA, SVC) | `Re+Im` (512) | Klasyfikacja (`beam_idx_n`) | Warstwowa CV |
