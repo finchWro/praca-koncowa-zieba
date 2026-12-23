@@ -36,7 +36,7 @@ Zgodnie z literaturą [@chollet2025deep, rozdz. 5] dane dzielone są na trzy roz
    - **Zbiór testowy (w notebookach: *odłożony*):** stałe $20\%$ ($10\,896$ obserwacji UE) — niewidoczny na etapie analizy eksploracyjnej, doboru cech i strojenia modeli; używany wyłącznie do jednorazowej ewaluacji końcowej.
    - **Zbiór roboczy:** $80\%$ ($43\,585$ obserwacji UE) — jedyny zbiór wykorzystywany w EDA, przygotowaniu danych oraz podczas treningu i walidacji.
 
-2. **Walidacja wewnętrzna (na zbiorze roboczym):** wydziela **zbiór treningowy** (uczenie parametrów modelu) i **zbiór walidacyjny** (sterowanie `EarlyStopping`, dobór hiperparametrów i porównywanie kandydatów). Jej konkretna postać zależy od rodziny modelu:
+2. **Walidacja wewnętrzna (na zbiorze roboczym):** wydziela **zbiór treningowy** (uczenie parametrów modelu) i **zbiór walidacyjny** (dobór hiperparametrów, porównywanie kandydatów oraz sterowanie wczesnym zatrzymaniem treningu — `EarlyStopping`, tj. przerwaniem uczenia, gdy strata walidacyjna `val_loss` przestaje się poprawiać przez określoną liczbę epok). Jej konkretna postać zależy od rodziny modelu:
    - dla sieci neuronowych (Keras) — wydzielony podzbiór walidacyjny monitorujący funkcję straty (`val_loss`),
    - dla modeli klasycznych (`scikit-learn`) — docelowo warstwowa walidacja krzyżowa (`StratifiedKFold`, po weryfikacji liczności rzadkich klas).
 
@@ -63,7 +63,7 @@ Badanie podzielono na cztery spójne poziomy, odpowiadające pytaniom badawczym 
 1. **Punkty odniesienia (*baseline*):** proste punkty kontrolne nadające kontekst jakości każdego modelu [@chollet2025deep, rozdz. 5]:
    - *Genie-aided Coordinated Beamforming* — wyidealizowana górna granica (dobór optymalnej wiązki bez narzutu treningowego),
    - *Baseline Coordinated Beamforming* — wyczerpujące przeszukiwanie książki kodowej DFT z uwzględnieniem narzutu czasowego,
-   - klasyfikator większościowy — dolny próg zdroworozsądkowy (stały wybór najczęstszej wiązki dla danej BS).
+   - klasyfikator większościowy — dolny próg odniesienia (naiwny model ignorujący cechy wejściowe i stale wybierający wiązkę najczęstszą dla danej BS w zbiorze treningowym).
 
 2. **Model referencyjny PB1 (replikacja):** odwzorowanie oficjalnej implementacji DLCB (`Coordinated_Beamforming.py` [@dlcb_python_github]) w module `src/skoordynowany_beamforming.py`. Kluczowe parametry tej konfiguracji zestawiono w Tabeli 7.
 
