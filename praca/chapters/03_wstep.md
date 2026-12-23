@@ -30,7 +30,7 @@ W ramach pracy postawiono następujące pytania badawcze:
 
 2. **PB2:** Jak zmiana architektury sieci (liczba warstw, liczba neuronów) i hiperparametrów treningu wpływa na efektywność spektralną oraz liczbę parametrów i czas inferencji modelu?
 
-3. **PB3:** Czy możliwe jest uruchomienie modeli opracowanych w ramach PB1 i PB2 w środowisku NVIDIA AI Aerial bez zmian w architekturze i jakie są różnice w czasie inferencji oraz wymaganiach sprzętowych względem uruchomienia w PyTorch?
+3. **PB3:** Czy możliwe jest uruchomienie modeli opracowanych w ramach PB1 i PB2 w środowisku NVIDIA AI Aerial bez zmian w architekturze i jakie są różnice w czasie inferencji oraz wymaganiach sprzętowych względem uruchomienia bazowego w środowisku Keras (TensorFlow)?
 
 Sformułowanie pytania badawczego PB2 stanowi bezpośrednią odpowiedź na postulat autorów publikacji bazowej [@alkhateeb2018deep]. Przyjmując prostą, arbitralnie dobraną sieć warstw gęstych (ang. *fully-connected*), Alkhateeb i in. podkreślili, że optymalizacja architektury modelu głębokiego uczenia wykracza poza zakres ich artykułu i stanowi jeden z kluczowych kierunków przyszłych badań (ang. *„one of the important future research directions”*). W niniejszej pracy podjęto to zagadnienie, badając kompromis pomiędzy osiąganą efektywnością spektralną a złożonością obliczeniową, liczbą parametrów oraz czasem inferencji sieci w warunkach ograniczeń czasowych interfejsu radiowego.
 
