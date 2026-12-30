@@ -108,4 +108,61 @@ Analiza rozkładu błędów prowadzi do trzech kluczowych obserwacji:
 2. **Niski koszt jakościowy większości błędów:** mediana `rate_norm` dla *błędnych* decyzji Top-1 wynosi **0,8817**, a na prawym panelu rysunku 10 dominują obserwacje z przedziału 0,90–1,00. Oznacza to, że większość formalnych pomyłek klasyfikacyjnych wynika z wyboru sąsiedniej wiązki DFT o zbliżonym zysku energetycznym i nie powoduje istotnego spadku przepływności.
 3. **Rzadkie błędy dalekiego zasięgu i rola predykcji Top-3:** jedynie niewielka część błędów znajduje się w ogonach rozkładu ($\lvert \Delta \mathrm{idx} \rvert \ge 10$ lub `rate_norm` < 0,20), co jest typowe dla trudnych warunków wielodrogowych lub obszarów przejściowych między dominującymi ścieżkami odbić. Zastosowanie schematu Top-3 (przekazanie trzech najlepszych kandydatów do krótkiego dostrojenia) niemal całkowicie eliminuje wpływ niepewności wokół wiązek sąsiednich — trafność rośnie z 71,90% do 94,50%, średnie `rate_norm` z 0,944 do 0,988, a efektywność spektralna netto z 5,298 do 5,535 bit/s/Hz (kosztem minimalnego dodatkowego narzutu na dostrojenie wiązki).
 
+## 4.5. Weryfikacja wdrożeniowa i zgodność z NVIDIA AI Aerial (PB3)
+
+W celu odpowiedzi na pytanie badawcze PB3 przeprowadzono weryfikację wdrożeniową dla czterech reprezentatywnych modeli: referencyjnego `DLCB-1` (PB1), lidera jakości `DLCB-2d` (PB2) oraz kandydatów wdrożeniowych ze współdzielonym korpusem `DLCB-4` i `DLCB-4s` (PB2). Ze względu na brak dostępu do fizycznego klastra z GPU NVIDIA i pełnym stosem NVIDIA AI Aerial weryfikacja obejmuje empiryczny eksport do standardu ONNX (format wejściowy dla TensorRT / `pyAerial`), audyt zgodności operatorów, test równoważności numerycznej oraz pomiar czasu inferencji (Keras vs ONNX Runtime na CPU `Intel Core i5-8365U`, 8 wątków, 23 GB RAM) zrealizowane w module `src/weryfikacja_pb3.py`.
+
+Tabela 11. Zgodność architektoniczna, eksport ONNX/TensorRT oraz wymagania obliczeniowo-pamięciowe wybranych modeli (źródło: `outputs/tables/04_pb3_zgodnosc_onnx.csv`, odłożony zbiór testowy $N = 10\,896$ UE). Skróty: *Gr.* — liczba niezależnych grafów ONNX; *Węzły* — łączna liczba węzłów obliczeniowych; *MFLOPs* — miliony operacji zmiennoprzecinkowych na 1 UE; *FP32 / FP16* — pamięć samych wag [MB]; *.keras / .onnx* — rozmiar plików na dysku [MB].
+
+| Model | Gr. | Węzły | Operatory ONNX | Zgodny z TRT | $\max\|\Delta \hat{y}\|$ | $\Delta r@1$ | MFLOPs / UE | FP32 [MB] | FP16 [MB] | `.keras` [MB] | `.onnx` [MB] |
+| :--- | ---: | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DLCB-1 | 4 | 48 | `Gemm+Relu` | Tak (100%) | $6{,}26 \times 10^{-7}$ | 0,000000 | 3,677 | 7,03 | 3,51 | 21,28 | 7,03 |
+| DLCB-2d | 4 | 32 | `Gemm+Relu` | Tak (100%) | $5{,}96 \times 10^{-7}$ | 0,000000 | 3,151 | 6,02 | 3,01 | 18,20 | 6,02 |
+| DLCB-4 | 1 | 12 | `Gemm+Relu` | Tak (100%) | $5{,}96 \times 10^{-7}$ | 0,000000 | 1,838 | 3,51 | 1,76 | 10,59 | 3,51 |
+| DLCB-4s | 1 | 6 | `Gemm+Relu` | Tak (100%) | $5{,}36 \times 10^{-7}$ | 0,000000 | 1,444 | 2,76 | 1,38 | 8,31 | 2,76 |
+
+Wyniki w tabeli 11 potwierdzają pełną gotowość architektoniczną wszystkich analizowanych modeli do uruchomienia w potoku inferencyjnym NVIDIA AI Aerial (TensorRT / `pyAerial`) **bez jakichkolwiek zmian w architekturze**:
+
+- **100% natywnej zgodności operatorowej:** wszystkie cztery modele składają się wyłącznie z warstw gęstych `Dense` z aktywacją `ReLU` (warstwy `Dropout` są operacjami tożsamościowymi podczas inferencji). Po eksporcie do ONNX (`opset 17`) grafy zawierają wyłącznie standardowe operatory `Gemm` i `Relu`, które są natywnie wspierane i łączone (*layer fusion*) przez silnik TensorRT.
+- **Pełna równoważność numeryczna:** na całym zbiorze testowym ($N = 10\,896$ UE) maksymalna bezwzględna różnica predykcji $\max|\Delta \hat{y}|$ nie przekracza $6{,}26 \times 10^{-7}$ (`MAE` rzędu $10^{-13}\text{–}10^{-10}$), co wynika wyłącznie z precyzji arytmetyki `float32`. Różnice metryk `rate_norm` Top-1 oraz trafności Top-1 wynoszą dokładnie `0,000`.
+- **Niewielkie wymagania pamięciowe i redukcja rozmiaru plików:** usunięcie stanu optymalizatora i metadanych treningowych podczas eksportu zmniejsza rozmiar plików na dysku dokładnie **3-krotnie** (np. z 21,28 do 7,03 MB dla `DLCB-1` i z 8,31 do 2,76 MB dla `DLCB-4s`). W precyzji FP16 (standardowej dla rdzeni Tensor w GPU NVIDIA) wagi modelu `DLCB-4s` zajmują zaledwie 1,38 MB, a pojedynczy przebieg inferencji wymaga 1,444 MFLOPs.
+
+Tabela 12. Porównanie czasu inferencji między środowiskiem bazowym Keras (TensorFlow, `@tf.function`) a ONNX Runtime (C++, CPU) w trybie pojedynczego UE (`batch_size = 1`, 200 powtórzeń) oraz wsadowym (`batch_size = 1 000`, 20 powtórzeń; źródło: `outputs/tables/04_pb3_benchmark_inferencji.csv`).
+
+| Model | Gr. | Keras b=1 med. [ms] | Keras b=1 p95 [ms] | ORT b=1 med. [ms] | ORT b=1 p95 [ms] | Przysp. b=1 | Keras b=1 000 [ms] | ORT b=1 000 [ms] | Przysp. b=1 000 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DLCB-1 | 4 | 3,042 | 4,292 | 0,639 | 4,785 | 4,76× | 25,57 | 65,49 | 0,39× |
+| DLCB-2d | 4 | 3,113 | 4,633 | 0,400 | 0,941 | 7,78× | 23,65 | 76,12 | 0,31× |
+| DLCB-4 | 1 | 0,969 | 1,504 | **0,116** | 0,205 | 8,39× | 18,11 | **16,27** | **1,11×** |
+| **DLCB-4s** | **1** | **0,806** | **1,319** | **0,081** | **0,118** | **9,96×** | **11,49** | 15,78 | 0,73× |
+
+![Rysunek 11. Porównanie czasu inferencji między środowiskiem bazowym Keras (TensorFlow) a ONNX Runtime (C++, CPU) w trybie czasu rzeczywistego (`wsad = 1 UE`, skala logarytmiczna z zaznaczonym budżetem slotu 5G NR 60 GHz równym 0,125 ms) oraz w trybie wsadowym (`wsad = 1 000 UE`; źródło: opracowanie własne na podstawie `src/weryfikacja_pb3.py`).](../outputs/figures/04_pb3_porownanie_inferencji.png)
+
+Zestawienie w tabeli 12 i na rysunku 11 uwidacznia trzy istotne właściwości wdrożeniowe:
+
+1. **Redukcja narzutu wywołania w trybie czasu rzeczywistego (`wsad = 1 UE`):** przejście z warstwy wykonawczej Python/Keras do natywnego silnika C++ (ONNX Runtime) skraca medianę latencji od **4,76×** (`DLCB-1`: z 3,042 do 0,639 ms) do **9,96×** (`DLCB-4s`: z 0,806 do 0,081 ms). Dla obu architektur ze współdzielonym korpusem (`DLCB-4`: 0,116 ms; `DLCB-4s`: 0,081 ms) mediana czasu inferencji schodzi **poniżej długości pojedynczego slotu 5G NR w paśmie 60 GHz ($0{,}125\text{ ms}$ przy $\Delta f = 120\text{ kHz}$)** nawet na zwykłym procesorze CPU — a dla `DLCB-4s` również 95. percentyl (0,118 ms) mieści się w tym budżecie.
+2. **Wyraźna przewaga pojedynczego grafu (`1×wsp.` vs `4×BS`):** w środowisku Keras oraz ONNX Runtime modele `DLCB-1` i `DLCB-2d` wymagają czterokrotnego wywołania osobnych grafów dla stacji `BS3`–`BS6`, przez co w trybie pojedynczego UE są **3,5–7,9× wolniejsze** niż `DLCB-4` i `DLCB-4s`. Redukcja liczby grafów z 4 do 1 ma kluczowe znaczenie także w docelowym potoku TensorRT / `pyAerial`, ponieważ minimalizuje narzut uruchamiania kerneli GPU (*kernel launch overhead*).
+3. **Odmienne zachowanie w trybie wsadowym (`wsad = 1 000 UE`):** przy dużych wsadach narzut wywołania przestaje dominować i o wydajności decyduje wielowątkowość bibliotek algebry liniowej (`oneDNN`/`Eigen` w TensorFlow vs domyślna konfiguracja wątków ONNX Runtime). W tym trybie Keras osiąga krótszy czas niż ONNX Runtime dla modeli wielografowych (`DLCB-1`: 25,57 vs 65,49 ms; `DLCB-2d`: 23,65 vs 76,12 ms) i `DLCB-4s` (11,49 vs 15,78 ms), natomiast `DLCB-4` jest szybszy w ONNX Runtime (16,27 vs 18,11 ms).
+
+Aby uzupełnić pomiary CPU o docelową klasę sprzętu dla wdrożeń *edge / AI-RAN*, identyczny zestaw wyeksportowanych plików `.onnx` uruchomiono w środowisku Google Colab na akceleratorze **NVIDIA L4** (23 034 MiB VRAM, sterownik `580.82.07`, notatnik `05_pb3_colab_tensorrt.ipynb`), porównując cztery ścieżki wykonawcze: **Keras (GPU)**, **ONNX Runtime CUDA**, **NVIDIA TensorRT FP32** oraz **NVIDIA TensorRT FP16**.
+
+Tabela 13. Porównanie czasu inferencji na akceleratorze **GPU NVIDIA L4** (23 034 MiB VRAM) w trybie czasu rzeczywistego (`batch_size = 1`, 200 powtórzeń) oraz wsadowym (`batch_size = 1 000`, 50 powtórzeń; źródło: `outputs/tables/04_pb3_colab_gpu_benchmark.csv`). Wszystkie czasy wyrażono w milisekundach [ms].
+
+| Model | Gr. | Keras b=1 | ORT CUDA b=1 | TRT FP32 b=1 | TRT FP16 b=1 | Keras b=1 000 | ORT CUDA b=1 000 | TRT FP32 b=1 000 | TRT FP16 b=1 000 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DLCB-1 | 4 | 1,855 | 0,655 | 0,640 | 0,940 | 5,422 | 3,764 | 3,845 | 4,033 |
+| DLCB-2d | 4 | 1,354 | 0,501 | 0,485 | 0,484 | 5,237 | 4,506 | 4,476 | 4,485 |
+| DLCB-4 | 1 | 0,811 | 0,193 | 0,160 | 0,159 | 3,492 | 2,413 | 2,431 | **2,397** |
+| **DLCB-4s** | **1** | **0,650** | **0,099** | **0,123** | 0,144 | **3,450** | **2,343** | **2,344** | 2,366 |
+
+![Rysunek 12. Porównanie czasu inferencji modeli PB1/PB2 na akceleratorze GPU NVIDIA L4 (23 034 MiB VRAM): (A) tryb czasu rzeczywistego (`wsad = 1 UE`, skala logarytmiczna z linią budżetu slotu 5G NR 60 GHz równego 0,125 ms), (B) tryb wsadowy (`wsad = 1 000 UE`; źródło: opracowanie własne na podstawie `notebooks/05_pb3_colab_tensorrt.ipynb`).](../outputs/figures/04_pb3_colab_gpu_porownanie.png)
+
+Pomiary na GPU NVIDIA L4 (tabela 13, rysunek 12) dostarczają trzech kluczowych wniosków wdrożeniowych:
+
+1. **Wyraźne przyspieszenie ONNX Runtime CUDA i TensorRT względem Keras na tym samym GPU:** w trybie pojedynczego UE silniki CUDA / TensorRT są **2,7–6,6× szybsze** niż Keras (`DLCB-4s`: z 0,650 ms do **0,099 ms** w ORT CUDA i **0,123 ms** w TensorRT FP32; `DLCB-4`: z 0,811 ms do **0,159 ms** w TensorRT FP16). Oba najlepsze wyniki dla `DLCB-4s` mieszczą się w budżecie pojedynczego slotu 5G NR w paśmie 60 GHz ($0{,}125\text{ ms}$).
+2. **Skokowa przewaga GPU w przetwarzaniu wsadowym (`1 000 UE`):** względem pomiarów na CPU (tabela 12) karta NVIDIA L4 skraca czas inferencji 1 000 użytkowników od **4,7×** (Keras `DLCB-1`: 25,57 → 5,42 ms) do nawet **17×** (ORT `DLCB-2d`: 76,12 → 4,51 ms; ORT `DLCB-1`: 65,49 → 3,76 ms). W tym trybie wszystkie modele współdzielone (`DLCB-4` i `DLCB-4s`) obsługują 1 000 UE w zaledwie **2,34–2,43 ms** (ok. **2,3–2,4 µs / UE**).
+3. **Ograniczony zysk z FP16 przy bardzo małych sieciach:** w trybie `batch_size = 1` precyzja FP16 nie przewyższa jednoznacznie FP32 (`DLCB-1`: 0,940 vs 0,640 ms; `DLCB-4s`: 0,144 vs 0,123 ms). Ponieważ badane modele są bardzo małe (1,44–3,68 MFLOPs/UE), ich czas wykonania jest ograniczony głównie przez narzut uruchamiania kerneli oraz transfery i konwersje precyzji (`FP32 ↔ FP16`) na granicach grafu, a nie przez przepustowość obliczeniową rdzeni Tensor. W pełnym potoku `cuPHY` / `pyAerial` z natywnymi buforami FP16 i CUDA Graphs narzut ten jest eliminowany.
+
+Podsumowując wymagania sprzętowe: samo środowisko eksperymentalne (CPU `Intel Core i5-8365U`, 23 GB RAM, brak CUDA) jest wystarczające do walidacji zgodności ONNX i wstępnego profilowania latencji, natomiast pełne uruchomienie platformy **NVIDIA AI Aerial** (`cuPHY`, `pyAerial`, cyfrowy bliźniak i przetwarzanie warstwy fizycznej w czasie rzeczywistym) wymaga dedykowanego serwera z układem GPU NVIDIA wyposażonym w rdzenie Tensor (np. L4, A100 lub platforma Grace Hopper), obsługą CUDA/TensorRT oraz pamięci VRAM na potrzeby całego stosu RAN [@cohenarazi2025aerial; @cammerer2025sionna]. Pamięć samych wag badanych modeli (1,38–3,51 MB w FP16) stanowi przy tym pomijalny ułamek zasobów takiego akceleratora (poniżej 0,02% z 23 034 MiB VRAM karty NVIDIA L4).
+
 \newpage

@@ -14,6 +14,8 @@ Analiza grupowego *Permutation Feature Importance* (PFI) dla modelu `DLCB-2d` (R
 
 W wymiarze częstotliwościowym i sygnałowym wyniki PFI wskazują, że model równomiernie wykorzystuje informację z pełnego okna `64` wybranych podnośnych OFDM (wszystkie osiem pasm po 8 podnośnych daje istotny spadek $\Delta r@1 = 0{,}121\text{–}0{,}190$) oraz w niemal identycznym stopniu polega na części rzeczywistej `Re(r)` (`0,513`) i urojonej `Im(r)` (`0,516`). Oznacza to, że z punktu widzenia potencjalnego wdrożenia w systemie rzeczywistym kluczowa jest stabilna dostępność i spójność sygnałów pilotowych z dominujących stacji kotwiczących (`BS3` i `BS4`) — ich czasowa blokada lub utrata połączenia może wyraźnie obniżyć skuteczność doboru wiązki również na sąsiednich stacjach.
 
+Z punktu widzenia wdrożenia w warstwie fizycznej 5G NR (PB3) wyniki tabel 12 i 13 pokazują, dlaczego architektury ze współdzielonym korpusem (`DLCB-4` i `DLCB-4s`) są szczególnie istotne dla systemów fal milimetrowych. Przy odstępie podnośnych $\Delta f = 120\text{ kHz}$ (pasmo 60 GHz) długość pojedynczego slotu radiowego wynosi zaledwie $0{,}125\text{ ms}$, co wymaga minimalizacji narzutu wywołań sieci neuronowej. Pojedynczy graf `DLCB-4s` mieści się w tym budżecie zarówno na CPU w ONNX Runtime ($0{,}081\text{ ms}$, p95: $0{,}118\text{ ms}$), jak i na docelowym GPU **NVIDIA L4** w ONNX Runtime CUDA ($0{,}099\text{ ms}$) oraz TensorRT FP32 ($0{,}123\text{ ms}$), podczas gdy cztery niezależne sieci `DLCB-1` i `DLCB-2d` przekraczają budżet slotu ($0{,}484\text{–}0{,}940\text{ ms}$ nawet na L4). Ponadto przy bardzo małych sieciach (1,44–3,68 MFLOPs/UE) kluczową przewagę daje redukcja liczby wywołań kerneli (`1` graf zamiast `4`), a nie sama kwantyzacja wag do FP16 na zewnątrz potoku CUDA.
+
 ## 5.2. Odniesienie do literatury
 
 [Porównanie z wynikami raportowanymi w innych publikacjach lub na podobnych zbiorach danych...]
@@ -30,5 +32,6 @@ W procesie badawczym zidentyfikowano następujące istotne ograniczenia:
 1. **Ograniczenia próby i danych:** [np. reprezentatywność, błędy pomiarowe, zakres czasowy...]
 2. **Kwestie przyczynowo-skutkowe:** Zastosowane modele ujawniają korelacje statystyczne, a nie bezpośrednie związki przyczynowo-skutkowe.
 3. **Założenia upraszczające:** [np. uproszczenia przy ekstrakcji cech...]
+4. **Ograniczenia sprzętowe weryfikacji PB3 (pełny stos NVIDIA AI Aerial):** chociaż warstwa inferencyjna została zweryfikowana empirycznie zarówno na CPU (ONNX Runtime), jak i na rzeczywistym akceleratorze GPU **NVIDIA L4** (ONNX Runtime CUDA oraz **NVIDIA TensorRT FP32/FP16** w Google Colab), z uwagi na brak dostępu do dedykowanego klastra AI-RAN nie przeprowadzono integracji *end-to-end* wewnątrz pełnego stosu **NVIDIA AI Aerial** (`cuPHY` / `pyAerial` z CUDA Graphs i obsługą warstwy fizycznej czasu rzeczywistego). Przedstawione w tabeli 13 czasy dla `batch_size = 1` zawierają więc narzut wywołania z poziomu Pythona i transferów *host–device*; docelowa latencja samego kernela wewnątrz potoku `cuPHY` może być dodatkowo niższa.
 
 \newpage

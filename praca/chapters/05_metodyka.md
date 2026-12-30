@@ -22,7 +22,7 @@ Schemat blokowy na kolejnej stronie (Rysunek 5) przedstawia pełny przebieg proc
 - **Etap 3 (podział walidacyjny i skalowanie):** wydzielenie podzbioru treningowego i walidacyjnego oraz dopasowanie parametrów skalowania (`fit`) wyłącznie na zbiorze treningowym, a następnie ich zastosowanie (`transform`) do zbioru walidacyjnego i odłożonego.
 - **Etap 4 (`03_modelowanie.ipynb`):** budowa punktów odniesienia (*baseline*), replikacja modelu referencyjnego PB1 oraz trening modeli kandydujących PB2.
 - **Etap 5 (`04_wyniki_i_wykresy.ipynb`):** jednorazowa ewaluacja końcowa na odłożonym zbiorze testowym w zestawieniu wspólnych metryk, tabel i wykresów.
-- **Etap 6 (weryfikacja wdrożeniowa PB3):** przeniesienie wybranych modeli z PB1 i PB2 do środowiska NVIDIA AI Aerial oraz pomiar czasu inferencji i wymagań sprzętowych.
+- **Etap 6 (weryfikacja wdrożeniowa PB3):** eksport reprezentatywnych modeli (`DLCB-1`, `DLCB-2d`, `DLCB-4`, `DLCB-4s`) do standardu ONNX, audyt zgodności operatorów i równoważności numerycznej, pomiar czasu inferencji na CPU (Keras vs ONNX Runtime) oraz na akceleratorze GPU **NVIDIA L4** w środowisku Google Colab (Keras GPU vs ONNX Runtime CUDA vs **NVIDIA TensorRT FP32/FP16**), a także analiza wymagań sprzętowych platformy NVIDIA AI Aerial.
 
 \newpage
 
@@ -98,7 +98,13 @@ Badanie podzielono na cztery spójne poziomy, odpowiadające pytaniom badawczym 
    | SVM | Klasyczny model nieliniowy (liniowy / RBF) z `PCA` | 4 × `Pipeline` (Scaler, PCA, SVC) | `Re+Im` (512) | Klasyfikacja (`beam_idx_n`) | Warstwowa CV |
    | Random Forest | Zespół drzew decyzyjnych — nieliniowy, ocena istotności cech | 4 × `Pipeline` (Random Forest) | `Re+Im` (512) | Klasyfikacja (`beam_idx_n`) | Warstwowa CV |
 
-4. **Weryfikacja wdrożeniowa PB3:** przeniesienie wybranych modeli z PB1 i PB2 do środowiska NVIDIA AI Aerial oraz porównanie czasu inferencji i wymagań sprzętowych względem uruchomienia bazowego.
+4. **Weryfikacja wdrożeniowa PB3:** ze względu na brak dostępu do fizycznego klastra z akceleratorami GPU NVIDIA i pełnym stosem NVIDIA AI Aerial weryfikację przeprowadzono w trybie dwuwarstwowym dla czterech reprezentatywnych modeli: `DLCB-1` (referencja PB1), `DLCB-2d` (lider jakości PB2) oraz `DLCB-4` i `DLCB-4s` (kandydaci wdrożeniowi ze współdzielonym korpusem). Zrealizowano ścieżkę konwersji `Keras (.keras) → ONNX (opset 17)`, stanowiącą oficjalny format pośredni dla kompilatora NVIDIA TensorRT w ramach warstwy inferencyjnej `pyAerial` / NVIDIA AI Aerial [@cohenarazi2025aerial], przy użyciu następujących kryteriów:
+   - *Zgodność architektoniczna i operatorowa:* sprawdzenie integralności grafu (`onnx.checker.check_model`) oraz weryfikacja, czy 100% wygenerowanych węzłów należy do zestawu operatorów natywnie wspieranych przez silnik TensorRT bez konieczności modyfikacji architektury lub pisania własnych kerneli (ang. *custom plugins*).
+   - *Równoważność numeryczna:* porównanie wyjść modeli Keras i ONNX Runtime na całym odłożonym zbiorze testowym ($N = 10\,896$ UE) pod kątem maksymalnej różnicy bezwzględnej ($\max|\Delta \hat{y}|$), średniego błędu bezwzględnego (`MAE`) oraz zachowania metryk `rate_norm` Top-1 i trafności Top-1.
+   - *Porównanie czasu inferencji (CPU oraz GPU NVIDIA L4):* pomiar mediany oraz 95. percentyla (p95) latencji po fazie rozgrzania (*warm-up*) w dwóch reżimach — czasu rzeczywistego (`batch_size = 1` UE, 200 powtórzeń) oraz wsadowym (`batch_size = 1 000` UE, 20–50 powtórzeń):
+     - lokalnie na CPU `Intel Core i5-8365U` (8 wątków, 23 GB RAM): Keras (TensorFlow, `@tf.function`) vs ONNX Runtime (`CPUExecutionProvider`, C++),
+     - w Google Colab na GPU **NVIDIA L4** (23 034 MiB VRAM, sterownik `580.82.07`, notatnik `05_pb3_colab_tensorrt.ipynb`): Keras (GPU) vs ONNX Runtime (`CUDAExecutionProvider`) vs **NVIDIA TensorRT** (`TensorrtExecutionProvider`, precyzja **FP32** oraz **FP16**).
+   - *Wymagania obliczeniowe i pamięciowe:* wyznaczenie liczby operacji zmiennoprzecinkowych (FLOPs na 1 UE), rozmiaru wag w pamięci dla precyzji FP32 oraz FP16, rozmiaru plików `.keras` vs `.onnx` oraz porównanie tych wymagań z architekturą docelową NVIDIA AI Aerial.
 
 ## 3.5. Metryki ewaluacji
 
@@ -117,6 +123,6 @@ Pełną reprodukowalność wyników badawczych zapewniono przez połączenie kon
 
 - **Centralna konfiguracja i stały podział:** kluczowe parametry eksperymentu (`ziarno_losowe = 42`, `udzial_testowy = 0.2`) zdefiniowano w jednym pliku `config.yaml`, a indeksy podziału początkowego na zbiór roboczy i odłożony utrwalono w `data/processed/podzial_indeksy.npz`, dzięki czemu wszystkie modele są oceniane na dokładnie tych samych próbkach testowych.
 - **Inicjalizacja generatorów losowych:** w całym potoku eksperymentalnym (podział danych, generowanie szumu kanałowego, inicjalizacja wag i kolejność wsadów) stosowane jest jedno ziarno losowe z `config.yaml` (`numpy`, `random`, `scikit-learn` oraz `keras.utils.set_random_seed()`). W przypadku obliczeń równoległych na GPU mogą występować minimalne różnice numeryczne wynikające z kolejności operacji zmiennoprzecinkowych, które nie wpływają na wnioski porównawcze.
-- **Kontrola środowiska i kolejności wykonania:** wersje zależności Pythona utrwalono w `requirements.txt`, a kolejne etapy przetwarzania zorganizowano w numerowane notebooki (`00_pozyskanie_danych.ipynb` → `04_wyniki_i_wykresy.ipynb`) korzystające ze wspólnych modułów w `src/`. Uruchomienie notebooków w zadanej kolejności na czystym środowisku odtwarza wszystkie tabele i wykresy prezentowane w pracy.
+- **Kontrola środowiska i kolejności wykonania:** wersje zależności Pythona utrwalono w `requirements.txt` (w tym `onnx` i `onnxruntime` dla PB3), a kolejne etapy przetwarzania zorganizowano w numerowane notebooki (`00_pozyskanie_danych.ipynb` → `05_pb3_colab_tensorrt.ipynb`) oraz samodzielne moduły weryfikacyjne w `src/` (`src/analiza_pfi.py` oraz `src/weryfikacja_pb3.py`). Uruchomienie notebooków i modułów w zadanej kolejności odtwarza wszystkie tabele i wykresy prezentowane w pracy.
 
 \newpage
