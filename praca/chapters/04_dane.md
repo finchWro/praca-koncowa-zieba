@@ -31,7 +31,7 @@ Tak przygotowany model sceny stanowi wejście do symulatora Remcom Wireless InSi
   - **Metoda:** równomierne sferyczne omiatanie przestrzeni (ang. *uniform sweep*).
   - **Rozdzielczość kątowa emisji (ang. *ray spacing*):** $0{,}25^\circ$ w obu płaszczyznach (azymutalnej i elewacyjnej).
   - **Zakres kątowy:** pełna sfera – azymut $360^\circ$ oraz elewacja $180^\circ$.
-  - **Liczba wyemitowanych promieni:** dokładnie $259\,200$ promieni dla każdej pozycji stacji bazowej (wartość podana w metadanych `rt_params.num_rays` scenariusza DeepMIMO v4 w pliku `o1_60.zip/params.json`, natomiast krok kątowy $0{,}25^\circ$ zapisano w surowej konfiguracji Wireless InSite w polu `raw_params...ray_spacing`).
+  - **Liczba wyemitowanych promieni:** dokładnie $259\,200$ promieni dla każdej pozycji stacji bazowej (wartość odczytana z metadanych `rt_params.num_rays` scenariusza DeepMIMO v4 w pliku `o1_60.zip/params.json`, natomiast krok kątowy $0{,}25^\circ$ zapisano w surowej konfiguracji Wireless InSite w polu `raw_params...ray_spacing`; mniejsza liczba promieni względem prostego iloczynu siatki prostokątnej wynika ze sferycznego próbkowania równomiernego i efektywnego zakresu kątowego w silniku X3D).
 - **Interakcje fal elektromagnetycznych ze środowiskiem:**
   - **Maksymalna liczba odbić lustrzanych (ang. *max reflections*):** 4 odbicia (od ścian budynków oraz podłoża).
   - **Dyfrakcje na krawędziach (ang. *wedge diffractions*):** 0 (w paśmie 60 GHz zjawisko dyfrakcji na krawędziach budynków wnosi znikomy wkład energetyczny ze względu na wysokie tłumienie dyfrakcyjne, dlatego zostało wyłączone).
@@ -39,7 +39,7 @@ Tak przygotowany model sceny stanowi wejście do symulatora Remcom Wireless InSi
   - **Odbicia od podłoża (ang. *terrain reflections*):** uwzględnione.
   - **Rozpraszanie dyfuzyjne (ang. *diffuse scattering*):** wyłączone.
 - **Właściwości materiałowe obiektów 3D:**
-  - **Budynki (32 obiekty):** zamodelowane z wykorzystaniem materiału bibliotecznego `ITU Layered drywall 3.5 GHz` (płyta gipsowo-kartonowa wg zalecenia ITU-R P.2040: przenikalność względna $\varepsilon_r = 2{,}94$, przewodność $\sigma = 0{,}02815\text{ S/m}$, grubość $13\text{ mm}$); przy wyłączonej transmisji skrośnej parametry te wpływają na współczynnik odbicia promieni od elewacji.
+  - **Budynki (32 obiekty):** zamodelowane z wykorzystaniem materiału bibliotecznego `ITU Layered drywall 3.5 GHz` (płyta gipsowo-kartonowa wg zalecenia ITU-R P.2040 [@itur_p2040]: przenikalność względna $\varepsilon_r = 2{,}94$, przewodność $\sigma = 0{,}02815\text{ S/m}$, grubość $13\text{ mm}$); przy wyłączonej transmisji skrośnej parametry te wpływają na współczynnik odbicia promieni od elewacji.
   - **Nawierzchnia drogowa i teren (*newTerrain*):** model wilgotnej ziemi/asfaltu (ang. *Wet earth*: $\varepsilon_r = 25{,}0$, $\sigma = 0{,}02\text{ S/m}$).
 - **Anteny referencyjne w fazie ray-tracingu:** anteny izotropowe (o zysku $0\text{ dBi}$) o polaryzacji pionowej, co umożliwia późniejszą elastyczną syntezę dowolnych macierzy antenowych Massive MIMO w narzędziu DeepMIMO.
 - **Rejestrowane parametry wyjściowe dla każdej ścieżki wielodrogowości:**
@@ -50,11 +50,11 @@ Tak przygotowany model sceny stanowi wejście do symulatora Remcom Wireless InSi
 
 To właśnie wynik ray-tracingu jest przedmiotem analizy w niniejszej pracy. Przykładową symulację propagacji wielodrogowej w przestrzeni trójwymiarowej przedstawiono na rysunku 3.
 
-![Rysunek 1. Widok z góry (ang. *top view*) scenariusza O1_60 z rozmieszczeniem stacji bazowych (BS) oraz siatek użytkowników (źródło: DeepMIMO [@deepmimo_website]).](../outputs/figures/the%20top%20view%20o1_60.png)
+![Rysunek 1. Widok z góry (ang. *top view*) scenariusza `o1_60` z rozmieszczeniem stacji bazowych (BS) oraz siatek użytkowników (źródło: DeepMIMO [@deepmimo_website]).](../outputs/figures/the%20top%20view%20o1_60.png)
 
-![Rysunek 2. Widok z lotu ptaka (ang. *bird’s-eye view*) modelu trójwymiarowego kanionu miejskiego w scenariuszu O1_60 (źródło: DeepMIMO [@deepmimo_website]).](../outputs/figures/the%20bird-eye%20view%20o1_60.png)
+![Rysunek 2. Widok z lotu ptaka (ang. *bird’s-eye view*) modelu trójwymiarowego kanionu miejskiego w scenariuszu `o1_60` (źródło: DeepMIMO [@deepmimo_website]).](../outputs/figures/the%20bird-eye%20view%20o1_60.png)
 
-![Rysunek 3. Wizualizacja przestrzenna mechanizmu ray-tracingu w trójwymiarowym kanionie miejskim (scenariusz O1_60): (A) perspektywa 3D z góry przedstawiająca geometrię budynków, maszty stacji bazowych ($z = 6\text{ m}$) i trajektorie promieni wielodrogowości wraz z rzutowaniem punktów odbić; (B) widok 3D wzdłuż kanionu z niskiej perspektywy eksponujący pionowe rozdzielenie ścieżki bezpośredniej LOS (ang. *Line-of-Sight*, widoczność bezpośrednia) od odbicia od nawierzchni jezdni oraz odbić elewacyjnych od ścian budynków.](../outputs/figures/ray_tracing_wizualizacja.png)
+![Rysunek 3. Wizualizacja przestrzenna mechanizmu ray-tracingu w trójwymiarowym kanionie miejskim (scenariusz `o1_60`): (A) perspektywa 3D z góry przedstawiająca geometrię budynków, maszty stacji bazowych ($z = 6\text{ m}$) i trajektorie promieni wielodrogowości wraz z rzutowaniem punktów odbić; (B) widok 3D wzdłuż kanionu z niskiej perspektywy eksponujący pionowe rozdzielenie ścieżki bezpośredniej LOS (ang. *Line-of-Sight*, widoczność bezpośrednia) od odbicia od nawierzchni jezdni oraz odbić elewacyjnych od ścian budynków.](../outputs/figures/ray_tracing_wizualizacja.png)
 
 ## 2.2. Opis cech i zmiennych
 
@@ -69,7 +69,7 @@ Stacje bazowe umieszczone są na wysokości 6 metrów nad poziomem terenu. Konfi
 
 W łączu w górę (ang. *uplink*) stacja bazowa odbiera sygnał pilotowy za pomocą pojedynczego pionowego dipola półfalowego, charakteryzującego się dookólną charakterystyką promieniowania w płaszczyźnie azymutu (ang. *omnidirectional*).
 
-Terminal użytkownika (ang. *User Equipment*, UE) wyposażono w pojedynczy dipol półfalowy umieszczony na wysokości $2\text{ m}$ nad poziomem terenu. Układ nadawczo-odbiorczy tworzy zatem konfigurację MISO (ang. *Multiple-Input Single-Output*).
+Terminal użytkownika (ang. *User Equipment*, UE) wyposażono w pojedynczy dipol półfalowy umieszczony na wysokości $2\text{ m}$ nad poziomem terenu. W łączu w dół (*downlink*) układ pojedyncza stacja bazowa–terminal tworzy zatem konfigurację MISO (ang. *Multiple-Input Single-Output*, $256 \to 1$), natomiast w łączu w górę (*uplink*) cztery skoordynowane stacje bazowe odbierające pilota pojedynczymi dipolami tworzą układ rozproszonego SIMO (ang. *Single-Input Multiple-Output*, $1 \to 4$).
 
 Dane wejściowe i wyjściowe do uczenia maszynowego przygotowano za pomocą biblioteki DeepMIMO na podstawie scenariusza ray-tracingowego `o1_60`. Szczegółowe zestawienie parametrów konfiguracyjnych podano w tabeli 1. 
 
@@ -84,7 +84,7 @@ Tabela 1. Zestawienie parametrów konfiguracyjnych generatora kanałów DeepMIMO
 | | Zakres wierszy użytkowników | Od wiersza 1000 do 1300 | 1-based (w DeepMIMO v4: `0..300` w ramach wycinka) | 301 kolejnych wierszy wzdłuż osi $Y$ ($y \in [497\text{ m}, 557\text{ m}]$). |
 | | Łączna liczba pozycji użytkowników | $301 \times 181 = \mathbf{54\,481}$ | całkowity | Liczba punktów odbiorczych (181 kolumn $\times$ 301 wierszy przy siatce o kroku 20 cm). |
 | **Macierz antenowa BS** | Rozmiar i orientacja macierzy (`bs_antenna.shape`) | $32 \times 8$ (panel $Y\text{--}Z$) | $M_y \times M_z$ | Płaska macierz UPA (ang. *Uniform Planar Array*): 32 kolumny w poziomie (azymut) $\times$ 8 wierszy w pionie (elewacja), łącznie **256 elementów**. |
-| | Odstęp międzyelementowy (`spacing`) | $0{,}5$ | $\lambda$ ($2{,}5\text{ mm}$) | Standardowy odstęp półfalowy minimalizujący listki boczne (ang. *grating lobes*). |
+| | Odstęp międzyelementowy (`spacing`) | $0{,}5$ | $\lambda$ ($2{,}5\text{ mm}$) | Standardowy odstęp półfalowy eliminujący powstawanie listków dyfrakcyjnych (ang. *grating lobes*) w pełnym zakresie kątów skanowania (przestrzenny warunek Nyquista). |
 | | Charakterystyka promieniowania elementu | `halfwave-dipole` | kategoryczny | Pionowy dipol półfalowy o zysku $2{,}15\text{ dBi}$. |
 | **Antena terminala UE** | Rozmiar macierzy UE (`ue_antenna.shape`) | $1 \times 1$ | $M_y \times M_z$ | Pojedyncza antena odbiorcza (konfiguracja MISO). |
 | | Charakterystyka promieniowania | `halfwave-dipole` | kategoryczny | Pojedynczy dipol półfalowy o dookólnej charakterystyce w azymucie. |
@@ -92,15 +92,15 @@ Tabela 1. Zestawienie parametrów konfiguracyjnych generatora kanałów DeepMIMO
 | | Całkowita liczba podnośnych (`subcarriers`) | 1024 | całkowity | Odstęp między podnośnymi: $\Delta f = \frac{500\text{ MHz}}{1024} \approx 488{,}28\text{ kHz}$. |
 | | Wybrane podnośne pilotowe (`selected_subcarriers`) | Pierwsze 64 podnośne | wektor indeksów (`0..63`) | Rzeczywisty wycinek pasma estymacji pilotowej ($64 \times \Delta f = 31{,}25\text{ MHz}$). |
 | | Krok próbkowania podnośnych (`subcarriers_sampling`) | 1 | całkowity | Brak podpróbkowania – wykorzystanie wszystkich pierwszych 64 podnośnych. |
-| | Domena częstotliwości (`freq_domain`) | `True` | logiczny | Generowanie zespolonych transmitancji kanałowych $H[k]$ dla każdej podnośnej OFDM. |
+| | Dziedzina częstotliwości (`freq_domain`) | `True` | logiczny | Generowanie zespolonych transmitancji kanałowych $H[k]$ dla każdej podnośnej OFDM. |
 | | Filtr dolnoprzepustowy odbiornika (`rx_filter`) | `False` | logiczny | Wyłączenie filtru kształtującego pasmo w celu zachowania surowej odpowiedzi kanału. |
 | | Zjawisko Dopplera (`doppler`) | `False` | logiczny | Pominięcie dynamicznego przesunięcia Dopplera (statyczne migawki kanału w punktach siatki). |
-| **Książka kodowa i model szumu** | Książka kodowa kształtowania wiązki (Codebook) | Macierz DFT (ang. *Discrete Fourier Transform*) $256 \times 512$ | zespolona macierz | Dwukrotne nadpróbkowanie w płaszczyźnie azymutu (`oversampling_rate = [1, 2, 1]`), dające $64 \times 8 = \mathbf{512}$ kierunków wiązek na stację bazową. |
+| **Książka kodowa i model szumu** | Książka kodowa kształtowania wiązki (Codebook) | Macierz DFT (ang. *Discrete Fourier Transform*) $256 \times 512$ | zespolona macierz | Dwukrotne nadpróbkowanie w płaszczyźnie azymutu (`oversampling_rate = [1, 2, 1]` dla osi $X, Y, Z$), dające $64 \times 8 = \mathbf{512}$ kierunków wiązek na stację bazową. |
 | | Współczynnik szumów odbiornika (NF) | $5\text{ dB}$ | dB | Typowa wartość szumów własnych głowicy odbiorczej RF (ang. *Radio Frequency*) stacji bazowej w paśmie 60 GHz. |
 | | Zysk przetwarzania estymacji (Processing Gain) | $10\text{ dB}$ | dB | Zysk z koherentnej korelacji sekwencji pilotowej podczas estymacji kanału w łączu w górę. |
 | | Gęstość widmowa mocy szumu | $-204\text{ dBW/Hz}$ | dBW/Hz | Odpowiada $-174\text{ dBm/Hz}$ (szum termiczny w temperaturze pokojowej $T_0 = 290\text{ K}$). |
 
-Wszystkie parametry warstwy fizycznej zestawione w tabeli 1 zostały przyjęte jako stałe i zgodne z konfiguracją referencyjną z pracy [@alkhateeb2018deep], co umożliwia rzetelną replikację wyników bazowych (pytanie badawcze PB1) oraz wyizolowanie wpływu architektury modelu na jakość predykcji i czas inferencji (pytanie badawcze PB2). Warto jednak podkreślić, że dobór podnośnych pilotowych (`selected_subcarriers` oraz `subcarriers_sampling`) ma charakter konfigurowalny i bezpośrednio determinuje zarówno szerokość obserwowanego pasma, jak i wymiar wektora wejściowego sieci ($2 \cdot N \cdot K_{\text{DL}}$). Analiza wpływu dalszej redukcji liczby podnośnych lub zastąpienia ciągłego wycinka ($31{,}25\text{ MHz}$) próbkowaniem grzebieniowym w całym paśmie $500\text{ MHz}$ stanowi istotny kierunek optymalizacji narzutu sygnalizacyjnego i potencjalny obszar dalszych badań.
+Wszystkie parametry warstwy fizycznej zestawione w tabeli 1 zostały przyjęte jako stałe i zgodne z konfiguracją referencyjną z pracy [@alkhateeb2018deep], co umożliwia rzetelną replikację wyników bazowych (pytanie badawcze PB1) oraz wyizolowanie wpływu architektury modelu na jakość predykcji i czas inferencji (pytanie badawcze PB2). Warto jednak podkreślić, że dobór podnośnych pilotowych (`selected_subcarriers` oraz `subcarriers_sampling`) ma charakter konfigurowalny i bezpośrednio determinuje zarówno szerokość obserwowanego pasma, jak i wymiar wektora wejściowego sieci ($2 \cdot N_{\mathrm{BS}} \cdot K_{\mathrm{DL}}$, gdzie $N_{\mathrm{BS}} = 4$ oznacza liczbę skoordynowanych stacji bazowych, a $K_{\mathrm{DL}} = 64$ liczbę wybranych podnośnych pilotowych). Analiza wpływu dalszej redukcji liczby podnośnych lub zastąpienia ciągłego wycinka ($31{,}25\text{ MHz}$) próbkowaniem grzebieniowym w całym paśmie $500\text{ MHz}$ stanowi istotny kierunek optymalizacji narzutu sygnalizacyjnego i potencjalny obszar dalszych badań.
 
 ### 2.2.2. Zestawienie cech i zmiennych w zbiorze danych
 
@@ -110,7 +110,7 @@ $$M = 4 \text{ stacje BS} \times 64 \text{ podnośne} \times 2 \text{ składowe}
 
 W modelu referencyjnym PB1 (`trenuj_modele_bs()` w `src/skoordynowany_beamforming.py`), zgodnie z oryginalną implementacją DLCB (ang. *Deep Learning Coordinated Beamforming*) [@alkhateeb2018deep], na wejście warstw gęstych przekazywana jest **wyłącznie część rzeczywista** $\mathrm{Re}(r_{n,k})$ (256 cech wejściowych, typ `float32`), natomiast pełna informacja zespolona (`Re` oraz `Im`, 512 cech) pozostaje dostępna w pliku `DLCB_input.mat` na potrzeby wariantów eksperymentalnych w ramach PB2.
 
-W pliku `DLCB_output.mat` zapisano znormalizowane (osobno dla każdego użytkownika UE i każdej stacji bazowej BS) wartości osiągalnej efektywności spektralnej `rate_norm` z przedziału $[0{,}0;\; 1{,}0]$ (typ `float64`), wyznaczone przez podzielenie wartości dla danej wiązki przez maksimum ze wszystkich 512 wiązek książki kodowej:
+W pliku `DLCB_output.mat` zapisano znormalizowane (osobno dla każdego użytkownika UE i każdej stacji bazowej BS) wartości osiągalnej efektywności spektralnej `rate_norm` z przedziału $[0{,}0;\; 1{,}0]$ (typ `float64`). Niech $\mathbf{f}_m \in \mathbb{C}^{256}$ oznacza $m$-ty wektor kształtowania wiązki z książki kodowej DFT ($m \in \{0, \dots, 511\}$), a $R_n(\mathbf{f}_m)$ odpowiadającą mu osiągalną efektywność spektralną dla stacji bazowej $n$. Znormalizowaną wartość wyznaczono przez podzielenie przez maksimum ze wszystkich 512 wiązek książki kodowej:
 
 $$\text{rate\_norm}_{n,m} = \frac{R_n(\mathbf{f}_m)}{\max_{j \in \{0,\dots,511\}} R_n(\mathbf{f}_j)},$$
 
@@ -120,7 +120,7 @@ Tabela 2. Zestawienie grup zmiennych w zbiorze danych DeepMIMO (`o1_60`) oraz pl
 
 | Grupa zmiennych | Rola w modelu | Liczba zmiennych | Typ logiczny (techniczny) | Interpretacja dziedzinowa | Zakres / charakterystyka wartości |
 | :---------------- | :---------------- | :----------: | :-------------- | :--------------------------------- | :------------------------ |
-| $\mathrm{Re}(r_{n,k})$ | Cecha wejściowa ($\mathbf{X}$) — używana w PB1 | 256 | Ciągły (`complex128` → `float32`) | Część rzeczywista zaszumionego sygnału pilotowego odebranego dookólnie przez stację $n \in \{3, 4, 5, 6\}$ na podnośnej $k \in \{0, \dots, 63\}$. | Wartości rzeczywiste (składowa synfazowa I); skalowane po podziale względem $\max\|\mathbf{X}_{\text{trening}}\|$. |
+| $\mathrm{Re}(r_{n,k})$ | Cecha wejściowa ($\mathbf{X}$) — używana w PB1 | 256 | Ciągły (`complex128` → `float32`) | Część rzeczywista zaszumionego sygnału pilotowego odebranego dookólnie przez stację $n \in \{3, 4, 5, 6\}$ na podnośnej $k \in \{0, \dots, 63\}$. | Wartości rzeczywiste (składowa synfazowa I); skalowane po podziale względem $\max |r_{\text{trening}}|$. |
 | $\mathrm{Im}(r_{n,k})$ | Cecha wejściowa ($\mathbf{X}$) — dostępna dla PB2 | 256 | Ciągły (`complex128` → `float32`) | Część urojona zaszumionego sygnału pilotowego odebranego dookólnie przez stację $n \in \{3, 4, 5, 6\}$ na podnośnej $k \in \{0, \dots, 63\}$. | Wartości rzeczywiste (składowa kwadraturowa Q); w PB1 pomijana zgodnie z implementacją referencyjną DLCB. |
 | `rate_norm` (`DL_output`) | Zmienna celu / regresyjna ($\mathbf{y}$) | $4 \times 512$ | Ciągły (`float64`) | Znormalizowana efektywność spektralna dla każdej z 512 wiązek książki kodowej stacji $n$ (normowana per użytkownik i per BS). | Przedział $[0{,}0;\; 1{,}0]$; maksimum równe $1{,}0$ dla każdej pary (UE, BS). |
 | `beam_idx_n` ($y_n^*$) | Etykieta pochodna (wyznaczana z `rate_norm`) | 4 (po 1 na BS) | Kategoryczny / dyskretny (`int64`) | Indeks optymalnej wiązki z książki kodowej DFT (512 kierunków) dla stacji $n$: $y_n^* = \arg\max_m \text{rate\_norm}_{n,m}$. | Liczby całkowite ze zbioru `0–511` (512 klas; w praktyce aktywnych jest 25–46 klas na BS). |
@@ -137,20 +137,20 @@ Tabela 3. Statystyki opisowe cech wejściowych oraz zmiennej celu `rate_norm` dl
 
 | Grupa zmiennych | Min | p01 | Q1 | Mediana | Q3 | p99 | Max | Średnia | Odch. std. | Poza IQR [%] |
 | :------------------ | :------: | :------: | :------: | :---------: | :------: | :------: | :------: | :---------: | :--------: | :---------: |
-| `BS3_Re_r` | −0,838 | −0,491 | −0,149 | −0,000 | 0,148 | 0,489 | 0,851 | −0,000 | 0,210 | 0,58 |
-| `BS3_Im_r` | −0,847 | −0,490 | −0,149 | −0,000 | 0,148 | 0,489 | 0,837 | −0,000 | 0,210 | 0,58 |
+| `BS3_Re_r` | −0,838 | −0,491 | −0,149 | 0,000 | 0,148 | 0,489 | 0,851 | 0,000 | 0,210 | 0,58 |
+| `BS3_Im_r` | −0,847 | −0,490 | −0,149 | 0,000 | 0,148 | 0,489 | 0,837 | 0,000 | 0,210 | 0,58 |
 | `BS3_amplituda` | 0,000 | 0,042 | 0,174 | 0,252 | 0,340 | 0,657 | 0,855 | 0,267 | 0,130 | 2,33 |
 | `BS3_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,109 | 1,000 | 0,008 | 0,066 | 17,32 |
-| `BS4_Re_r` | −0,966 | −0,464 | −0,144 | −0,000 | 0,144 | 0,464 | 0,956 | −0,000 | 0,202 | 0,45 |
-| `BS4_Im_r` | −0,957 | −0,465 | −0,144 | 0,000 | 0,144 | 0,464 | 0,987 | −0,000 | 0,202 | 0,45 |
+| `BS4_Re_r` | −0,966 | −0,464 | −0,144 | 0,000 | 0,144 | 0,464 | 0,956 | 0,000 | 0,202 | 0,45 |
+| `BS4_Im_r` | −0,957 | −0,465 | −0,144 | 0,000 | 0,144 | 0,464 | 0,987 | 0,000 | 0,202 | 0,45 |
 | `BS4_amplituda` | 0,000 | 0,041 | 0,169 | 0,245 | 0,329 | 0,619 | 1,000 | 0,258 | 0,123 | 1,98 |
 | `BS4_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,089 | 1,000 | 0,007 | 0,063 | 17,29 |
-| `BS5_Re_r` | −0,700 | −0,353 | −0,106 | −0,000 | 0,106 | 0,353 | 0,672 | −0,000 | 0,154 | 0,51 |
+| `BS5_Re_r` | −0,700 | −0,353 | −0,106 | 0,000 | 0,106 | 0,353 | 0,672 | 0,000 | 0,154 | 0,51 |
 | `BS5_Im_r` | −0,680 | −0,353 | −0,106 | 0,000 | 0,106 | 0,353 | 0,673 | 0,000 | 0,154 | 0,51 |
 | `BS5_amplituda` | 0,000 | 0,024 | 0,121 | 0,185 | 0,256 | 0,462 | 0,709 | 0,195 | 0,098 | 1,07 |
 | `BS5_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 | 0,402 | 1,000 | 0,011 | 0,081 | 17,33 |
-| `BS6_Re_r` | −0,607 | −0,335 | −0,104 | 0,000 | 0,104 | 0,335 | 0,598 | −0,000 | 0,148 | 0,35 |
-| `BS6_Im_r` | −0,600 | −0,335 | −0,104 | −0,000 | 0,104 | 0,335 | 0,595 | −0,000 | 0,148 | 0,35 |
+| `BS6_Re_r` | −0,607 | −0,335 | −0,104 | 0,000 | 0,104 | 0,335 | 0,598 | 0,000 | 0,148 | 0,35 |
+| `BS6_Im_r` | −0,600 | −0,335 | −0,104 | 0,000 | 0,104 | 0,335 | 0,595 | 0,000 | 0,148 | 0,35 |
 | `BS6_amplituda` | 0,000 | 0,023 | 0,118 | 0,181 | 0,248 | 0,431 | 0,635 | 0,188 | 0,092 | 0,75 |
 | `BS6_rate_norm` | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 | 0,344 | 1,000 | 0,011 | 0,077 | 17,00 |
 
@@ -172,7 +172,7 @@ Tabela 4. Wyniki walidacji reguł jakości danych na zbiorze roboczym ($N = 43\,
 | BS 5: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
 | BS 6: brak całkowicie zerowych kanałów (`X == 0`) | 0 | 0,000 | OK |
 
-Rozkład zmiennej celu wskazuje na silne niezbalansowanie wiązek DFT (tabela 5). Dla stacji bazowych BS 3 i BS 4 aktywnych jest odpowiednio 46 (`9,0%`) i 43 (`8,4%`) z 512 wiązek, natomiast dla BS 5 i BS 6 odpowiednio 25 (`4,9%`) i 26 (`5,1%`). Stacje bazowe BS 5 i BS 6 znajdują się w większej odległości od obszaru zajmowanego przez użytkowników (siatka `RX_1`), przez co optymalne wiązki są tam bardziej skupione w wąskim wycinku kątowym.
+Rozkład zmiennej celu wskazuje na silne niezbalansowanie wiązek DFT (tabela 5). Dla stacji bazowych BS 3 i BS 4 aktywnych jest odpowiednio 46 (9,0%) i 43 (8,4%) z 512 wiązek, natomiast dla BS 5 i BS 6 odpowiednio 25 (4,9%) i 26 (5,1%). Stacje bazowe BS 5 i BS 6 znajdują się w większej odległości od obszaru zajmowanego przez użytkowników (siatka `RX_1`), przez co optymalne wiązki są tam bardziej skupione w wąskim wycinku kątowym.
 
 Tabela 5. Rozkład aktywności i niezbalansowanie optymalnych wiązek DFT dla stacji bazowych BS 3–6 (zbiór roboczy, $N = 43\,585$ UE; źródło: `outputs/tables/01_eda_rozklad_wiazek.csv`).
 
@@ -183,9 +183,9 @@ Tabela 5. Rozkład aktywności i niezbalansowanie optymalnych wiązek DFT dla st
 | BS 5 | 25 / 512 (4,9%) | 265 (11,1%) | 51,8 | 3,86 | 0,1027 | 0,0145 |
 | BS 6 | 26 / 512 (5,1%) | 265 (11,6%) | 52,5 | 3,84 | 0,1185 | 0,0181 |
 
-Każdy model uczenia maszynowego powinien wyraźnie przewyższać prosty punkt odniesienia (*baseline*), którym jest stały wybór najczęstszej wiązki (klasy większościowej). W analizowanym zbiorze roboczym daje on trafność `6,6%–6,8%` dla stacji BS 3 i BS 4 oraz `11,1%–11,6%` dla BS 5 i BS 6 (wobec `0,2%` przy wyborze losowym spośród 512 wiązek).
+Każdy model uczenia maszynowego powinien wyraźnie przewyższać prosty punkt odniesienia (*baseline*), którym jest stały wybór najczęstszej wiązki (klasy większościowej). W analizowanym zbiorze roboczym daje on trafność 6,6%–6,8% dla stacji BS 3 i BS 4 oraz 11,1%–11,6% dla BS 5 i BS 6 (wobec 0,2% przy wyborze losowym spośród 512 wiązek).
 
-Na rysunku 4 widać, że suma wysokości słupków dla każdej stacji bazowej wynosi `100%` użytkowników ze zbioru roboczego, a aktywne wiązki są silnie skupione. Dla stacji BS 3 i BS 4 występują dwa skupiska oddalone o ok. 64 indeksy (jedno dominujące w okolicach `308–309` oraz znacznie mniejsze wokół `240`), co prawdopodobnie odpowiada różnym kątom elewacji (np. użytkownikom położonym bliżej i dalej masztu lub składowym odbitym). Dla bardziej oddalonych stacji BS 5 i BS 6 rozkład skupia się niemal całkowicie w jednym wąskim paśmie wokół wiązki `265` (z marginalnym drugim skupiskiem w okolicach indeksu `320`).
+Na rysunku 4 widać, że suma wysokości słupków dla każdej stacji bazowej wynosi 100% użytkowników ze zbioru roboczego, a aktywne wiązki są silnie skupione. Dla stacji BS 3 i BS 4 występują dwa skupiska oddalone o ok. 64 indeksy (jedno dominujące w okolicach 308–309 oraz znacznie mniejsze wokół 240), co prawdopodobnie odpowiada różnym kątom elewacji (np. użytkownikom położonym bliżej i dalej masztu lub składowym odbitym). Dla bardziej oddalonych stacji BS 5 i BS 6 rozkład skupia się niemal całkowicie w jednym wąskim paśmie wokół wiązki 265 (z marginalnym drugim skupiskiem w okolicach indeksu 320).
 
 ![Rysunek 4. Rozkład optymalnych wiązek DFT dla stacji bazowych BS 3–6 na zbiorze roboczym (80%, $N = 43\,585$ UE; źródło: opracowanie własne na podstawie `01_eda.ipynb`).](../outputs/figures/01_eda_rozklad_wiazek_bs.png)
 
@@ -193,22 +193,22 @@ Na rysunku 4 widać, że suma wysokości słupków dla każdej stacji bazowej wy
 
 Dane w zbiorze roboczym ($N = 43\,585$ UE) są w pełni kompletne i nie wymagają imputacji: zgodnie z tabelami 3 i 4 nie występują braki danych (`NaN`), wartości nieskończone (`±Inf`), całkowicie zerowe wektory `rate_norm`, całkowicie zablokowane kanały radiowe ani duplikaty wektorów wejściowych `X`.
 
-Do identyfikacji wartości odstających wykorzystano jednowymiarową metodę rozstępu międzykwartylowego (regułę Tukeya: $[Q_1 - 1{,}5 \cdot \mathrm{IQR};\; Q_3 + 1{,}5 \cdot \mathrm{IQR}]$). Zestawienie miar rozrzutu oraz odsetka obserwacji poza granicami Tukeya dla amplitudy sygnału `|r|` i zmiennej celu `rate_norm` przedstawiono w tabeli 6.
+Do identyfikacji wartości odstających wykorzystano jednowymiarową metodę rozstępu międzykwartylowego (regułę Tukeya: $[Q_1 - 1{,}5 \cdot \mathrm{IQR};\; Q_3 + 1{,}5 \cdot \mathrm{IQR}]$). Ponieważ amplituda `|r|` oraz `rate_norm` są nieujemne (dolna granica Tukeya leży poniżej zera), o klasyfikacji obserwacji jako odstającej decyduje wyłącznie górny próg $Q_3 + 1{,}5 \cdot \mathrm{IQR}$. Zestawienie rozstępu $\mathrm{IQR}$, górnych progów Tukeya oraz liczności i odsetka wartości przekraczających próg przedstawiono w tabeli 6 (uzupełniającej statystyki ogólne z tabeli 3).
 
-Tabela 6. Analiza rozrzutu i wartości odstających (reguła Tukeya oraz percentyle `p01`–`p99`) dla amplitudy `|r|` oraz `rate_norm` na zbiorze roboczym ($N = 43\,585$ UE; źródło: `outputs/tables/01_eda_profil_dlcb.csv`).
+Tabela 6. Parametry analizy wartości odstających wg reguły Tukeya dla amplitudy `|r|` oraz `rate_norm` na zbiorze roboczym ($N = 43\,585$ UE; źródło: `outputs/tables/01_eda_profil_dlcb.csv`).
 
-| Grupa zmiennych | `p01` | `p99` | Średnia | Odch. std. | Poza IQR [%] |
-| :-------------------------- | :------------: | :------------: | :------------: | :------------: | :-------------: |
-| `BS3_amplituda` | 0,0423 | 0,6574 | 0,2674 | 0,1301 | 2,33 |
-| `BS3_rate_norm` | 0,0000 | 0,1094 | 0,0076 | 0,0661 | 17,32 |
-| `BS4_amplituda` | 0,0405 | 0,6186 | 0,2580 | 0,1230 | 1,98 |
-| `BS4_rate_norm` | 0,0000 | 0,0894 | 0,0070 | 0,0631 | 17,29 |
-| `BS5_amplituda` | 0,0237 | 0,4617 | 0,1947 | 0,0978 | 1,07 |
-| `BS5_rate_norm` | 0,0000 | 0,4022 | 0,0114 | 0,0806 | 17,33 |
-| `BS6_amplituda` | 0,0230 | 0,4308 | 0,1881 | 0,0923 | 0,75 |
-| `BS6_rate_norm` | 0,0000 | 0,3439 | 0,0106 | 0,0771 | 17,00 |
+| Grupa zmiennych | Rozstęp IQR ($Q_3 - Q_1$) | Górny próg Tukeya ($Q_3 + 1{,}5 \cdot \mathrm{IQR}$) | Liczba wartości poza progiem | Odsetek poza IQR [%] |
+| :-------------------------- | :------------: | :------------: | :------------: | :-------------: |
+| `BS3_amplituda` | 0,1663 | 0,5896 | 64 882 | 2,33 |
+| `BS3_rate_norm` | 0,0004 | 0,0010 | 3 864 525 | 17,32 |
+| `BS4_amplituda` | 0,1592 | 0,5674 | 55 299 | 1,98 |
+| `BS4_rate_norm` | 0,0004 | 0,0010 | 3 858 790 | 17,29 |
+| `BS5_amplituda` | 0,1348 | 0,4583 | 29 781 | 1,07 |
+| `BS5_rate_norm` | 0,0007 | 0,0019 | 3 868 236 | 17,33 |
+| `BS6_amplituda` | 0,1296 | 0,4424 | 20 877 | 0,75 |
+| `BS6_rate_norm` | 0,0007 | 0,0018 | 3 794 280 | 17,00 |
 
-Dla cech wejściowych odsetek obserwacji poza granicami Tukeya jest niewielki i wynosi `0,35%–0,58%` dla składowych `Re(r)` oraz `Im(r)` (tabela 3) oraz `0,75%–2,33%` dla amplitudy `|r|`. W przypadku zmiennej celu `rate_norm` reguła Tukeya oznacza jako odstające `17,00%–17,33%` wartości. Wynika to jednak ze skrajnej prawoskośności rozkładu znormalizowanej efektywności spektralnej: ponieważ dla BS 3 i BS 4 kwartyle $Q_1$ i $Q_3$ wynoszą `0,000` (a dla BS 5 i BS 6 odpowiednio `0,000` i `0,001`), rozstęp międzykwartylowy jest bliski zeru i niemal każda niezerowa odpowiedź wiązki przekracza górny próg. Wartości te nie są błędami pomiarowymi, lecz odpowiadają użytecznym kierunkom propagacji o najwyższej efektywności spektralnej, dlatego nie zostały usunięte ani poddane winsoryzacji.
+Dla cech wejściowych odsetek obserwacji poza granicami Tukeya jest niewielki i wynosi 0,35%–0,58% dla składowych `Re(r)` oraz `Im(r)` (tabela 3) oraz 0,75%–2,33% dla amplitudy `|r|`. W przypadku zmiennej celu `rate_norm` reguła Tukeya oznacza jako odstające 17,00%–17,33% wartości. Wynika to jednak ze skrajnej prawoskośności rozkładu znormalizowanej efektywności spektralnej: ponieważ dla BS 3 i BS 4 kwartyle $Q_1$ i $Q_3$ wynoszą 0,000 (a dla BS 5 i BS 6 odpowiednio 0,000 i 0,001), rozstęp międzykwartylowy jest bliski zeru i niemal każda niezerowa odpowiedź wiązki przekracza górny próg. Wartości te nie są błędami pomiarowymi, lecz odpowiadają użytecznym kierunkom propagacji o najwyższej efektywności spektralnej, dlatego nie zostały usunięte ani poddane winsoryzacji.
 
 ## 2.5. Ograniczenia zbioru danych
 

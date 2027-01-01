@@ -1,6 +1,6 @@
 # Politechnika Wrocławska {.unlisted .unnumbered}
 ## Wydział Informatyki i Telekomunikacji {.unlisted .unnumbered}
-### Studia Podyplomowe: Data Science - Analiza danych od podstaw {.unlisted .unnumbered}
+### Studia Podyplomowe: Data Science – Analiza danych od podstaw {.unlisted .unnumbered}
 
 \vspace{3cm}
 
