@@ -221,22 +221,80 @@ def _add_space_after_tables(root: ET.Element, space_before_dxa: int = 200) -> in
     return updated
 
 
-def process_docx(docx_path: Path) -> tuple[int, bool]:
+def _ensure_unlisted_heading_styles(styles_root: ET.Element) -> None:
+    """Dodaje style UnlistedHeading1..3 dziedziczące wygląd z Heading1..3, lecz wykluczone ze spisu treści (outlineLvl=9)."""
+    existing = {st.get(_w("styleId")) for st in styles_root.findall(_w("style"))}
+    for lvl in (1, 2, 3):
+        sid = f"UnlistedHeading{lvl}"
+        if sid in existing:
+            continue
+        st = ET.SubElement(
+            styles_root,
+            _w("style"),
+            {_w("type"): "paragraph", _w("styleId"): sid, _w("customStyle"): "1"},
+        )
+        ET.SubElement(st, _w("name"), {_w("val"): f"Unlisted Heading {lvl}"})
+        ET.SubElement(st, _w("basedOn"), {_w("val"): f"Heading{lvl}"})
+        ET.SubElement(st, _w("next"), {_w("val"): "BodyText"})
+        p_pr = ET.SubElement(st, _w("pPr"))
+        ET.SubElement(p_pr, _w("outlineLvl"), {_w("val"): "9"})
+
+
+def _exclude_frontmatter_from_toc(root: ET.Element) -> int:
+    """Zamienia style Heading1..3 przed '1. Wstęp' (strona tytułowa, Streszczenie) na UnlistedHeading1..3."""
+    body = root.find(_w("body"))
+    if body is None:
+        return 0
+    mapping = {
+        "Heading1": "UnlistedHeading1",
+        "Heading2": "UnlistedHeading2",
+        "Heading3": "UnlistedHeading3",
+    }
+    changed = 0
+    for el in list(body):
+        if el.tag != _w("p"):
+            continue
+        txt = "".join(t.text or "" for t in el.iter(_w("t"))).strip()
+        if txt.startswith("1. Wstęp"):
+            break
+        p_pr = el.find(_w("pPr"))
+        if p_pr is None:
+            continue
+        p_style = p_pr.find(_w("pStyle"))
+        if p_style is not None:
+            val = p_style.get(_w("val"), "")
+            if val in mapping:
+                p_style.set(_w("val"), mapping[val])
+                outline = p_pr.find(_w("outlineLvl"))
+                if outline is None:
+                    outline = ET.SubElement(p_pr, _w("outlineLvl"))
+                outline.set(_w("val"), "9")
+                changed += 1
+    return changed
+
+
+def process_docx(docx_path: Path) -> tuple[int, bool, int]:
     with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
         tmp_path = Path(tmp.name)
 
     table_count = 0
     toc_moved = False
+    unlisted_count = 0
     try:
         with zipfile.ZipFile(docx_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
             for item in zin.infolist():
                 data = zin.read(item.filename)
-                if item.filename == "word/document.xml":
+                if item.filename == "word/styles.xml":
+                    styles_root = ET.fromstring(data)
+                    _ensure_unlisted_heading_styles(styles_root)
+                    data = ET.tostring(styles_root, encoding="utf-8", xml_declaration=True)
+                elif item.filename == "word/document.xml":
                     root = ET.fromstring(data)
                     for tbl in root.iter(_w("tbl")):
                         _style_table(tbl)
                         table_count += 1
                     _add_space_after_tables(root)
+                    unlisted_count = _exclude_frontmatter_from_toc(root)
                     toc_moved = _move_toc_after_abstract(root)
                     data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
                 zout.writestr(item, data)
@@ -244,7 +302,7 @@ def process_docx(docx_path: Path) -> tuple[int, bool]:
     finally:
         if tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
-    return table_count, toc_moved
+    return table_count, toc_moved, unlisted_count
 
 
 def main() -> None:
@@ -255,9 +313,10 @@ def main() -> None:
     if not path.exists():
         print(f"Nie znaleziono pliku: {path}", file=sys.stderr)
         sys.exit(1)
-    count, toc_moved = process_docx(path)
+    count, toc_moved, unlisted_count = process_docx(path)
     toc_msg = " przeniesiono spis treści za Streszczenie." if toc_moved else ""
-    print(f"--> Sformatowano tabele w {path.name}: {count} tabel.{toc_msg}")
+    unlisted_msg = f" wykluczono ze spisu treści: {unlisted_count} nagłówków wstępnych." if unlisted_count else ""
+    print(f"--> Sformatowano tabele w {path.name}: {count} tabel.{toc_msg}{unlisted_msg}")
 
 
 if __name__ == "__main__":

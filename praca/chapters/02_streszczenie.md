@@ -1,4 +1,4 @@
-# Streszczenie
+# Streszczenie {.unlisted .unnumbered}
 
 <!-- Wymagania formalne: 150–250 słów.
 Elementy obowiązkowe:

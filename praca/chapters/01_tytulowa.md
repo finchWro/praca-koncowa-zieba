@@ -9,7 +9,7 @@
 \vspace{4cm}
 
 **Autor:** Błażej Zięba  
-**Numer albumu / słuchacza:** [Numer]  
+**Numer albumu / słuchacza:** pd-10324  
 **Kierownik / Opiekun pracy:** dr inż. Natalia Piórkowska  
 
 \vspace{3cm}
