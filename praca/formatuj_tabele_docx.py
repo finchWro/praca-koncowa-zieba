@@ -191,6 +191,36 @@ def _move_toc_after_abstract(root: ET.Element) -> bool:
     return True
 
 
+def _add_space_after_tables(root: ET.Element, space_before_dxa: int = 200) -> int:
+    """Dodaje czytelny odstęp (domyślnie 10 pt) przed akapitem następującym po każdej tabeli."""
+    body = root.find(_w("body"))
+    if body is None:
+        return 0
+    children = list(body)
+    updated = 0
+    for idx, el in enumerate(children[:-1]):
+        if el.tag != _w("tbl"):
+            continue
+        nxt = children[idx + 1]
+        if nxt.tag != _w("p"):
+            continue
+        p_pr = nxt.find(_w("pPr"))
+        if p_pr is None:
+            p_pr = ET.Element(_w("pPr"))
+            nxt.insert(0, p_pr)
+        spacing = p_pr.find(_w("spacing"))
+        if spacing is None:
+            spacing = ET.SubElement(p_pr, _w("spacing"))
+        try:
+            current = int(spacing.get(_w("before"), "0"))
+        except ValueError:
+            current = 0
+        if current < space_before_dxa:
+            spacing.set(_w("before"), str(space_before_dxa))
+            updated += 1
+    return updated
+
+
 def process_docx(docx_path: Path) -> tuple[int, bool]:
     with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
         tmp_path = Path(tmp.name)
@@ -206,6 +236,7 @@ def process_docx(docx_path: Path) -> tuple[int, bool]:
                     for tbl in root.iter(_w("tbl")):
                         _style_table(tbl)
                         table_count += 1
+                    _add_space_after_tables(root)
                     toc_moved = _move_toc_after_abstract(root)
                     data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
                 zout.writestr(item, data)
